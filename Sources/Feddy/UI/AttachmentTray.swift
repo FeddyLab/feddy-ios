@@ -172,12 +172,15 @@ private struct AttachmentStrip: View {
                     model.remove(item.id)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
+                        .font(.system(size: 20))
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(.white, .black.opacity(0.55))
+                        .padding(2)
+                        // 44 would cover half of a 64pt thumbnail.
+                        .frame(width: 32, height: 32, alignment: .topTrailing)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(2)
                 .disabled(disabled)
             }
     }

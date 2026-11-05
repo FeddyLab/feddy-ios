@@ -180,33 +180,37 @@ struct ConversationDetailView: View {
     }
 
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: 4) {
             replyField
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
+                .frame(minHeight: 40)
                 .background(Theme.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                // 40 + 2 + 2 is the button's 44, so bottom alignment reads as
+                // centred on one line and pins to the last line as it grows.
+                .padding(.vertical, 2)
             Button(action: send) {
                 ZStack {
                     if model.isSending {
-                        ProgressView().controlSize(.small)
+                        ProgressView()
                     } else {
                         Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 26))
+                            .font(.system(size: 34))
                             .foregroundStyle(canSend ? accent : Color(.tertiaryLabel))
                     }
                 }
-                // Matches the field's single-line height (line + 12pt of
-                // padding), so bottom alignment reads as centred on one line
-                // and pins to the last line once the field grows.
-                .frame(width: 26, height: 26)
-                .padding(.vertical, 6)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
             }
             .disabled(!canSend)
             .accessibilityLabel(Strings.send)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        // The icon sits 5pt inside its tap area, so this still leaves it 12pt
+        // from the edge, in line with the field on the other side.
+        .padding(.leading, 12)
+        .padding(.trailing, 7)
+        .padding(.vertical, 6)
     }
 
     /// Grows with the reply instead of scrolling a single line sideways.
@@ -386,13 +390,22 @@ private struct AttachmentFullScreen: View {
                     .foregroundStyle(.white)
                     .padding(10)
                     .background(.black.opacity(0.45), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(16)
+            .padding(11)
             .accessibilityLabel(Strings.close)
         }
         // A tap anywhere is the gesture people try first.
         .onTapGesture { dismiss() }
     }
+}
+
+/// The speaker's avatar, and the column everything under it lines up on.
+private enum ThreadAvatar {
+    static let size: CGFloat = 32
+    static let spacing: CGFloat = 8
+    static let inset: CGFloat = size + spacing
 }
 
 private struct MessageBubble: View {
@@ -411,9 +424,9 @@ private struct MessageBubble: View {
                 Text(authorLabel)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .padding(.leading, 34)
+                    .padding(.leading, ThreadAvatar.inset)
             }
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: ThreadAvatar.spacing) {
                 if !part.isFromContact {
                     avatar
                 }
@@ -433,12 +446,12 @@ private struct MessageBubble: View {
                     // or it hangs off the far side of its own block.
                     alignment: part.isFromContact ? .trailing : .leading
                 )
-                .padding(.leading, part.isFromContact ? 0 : 34)
+                .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
             }
             Text(Self.timeFormatter.string(from: part.createdAt))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-                .padding(.leading, part.isFromContact ? 0 : 34)
+                .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
         }
         .frame(
             maxWidth: .infinity,
@@ -456,13 +469,13 @@ private struct MessageBubble: View {
                 } placeholder: {
                     initialsCircle
                 }
-                .frame(width: 26, height: 26)
+                .frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
                 .clipShape(Circle())
             } else {
                 initialsCircle
             }
         } else {
-            Color.clear.frame(width: 26, height: 26)
+            Color.clear.frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
         }
     }
 
@@ -493,17 +506,16 @@ private struct BotOrInitialCircle: View {
     var body: some View {
         Circle()
             .fill(accent)
-            .frame(width: 26, height: 26)
+            .frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
             .overlay(
                 Group {
                     if isBot {
                         Image(systemName: "sparkles")
-                            .font(.system(size: 12, weight: .semibold))
                     } else {
                         Text(String(name.prefix(1)).uppercased())
-                            .font(.caption2.weight(.bold))
                     }
                 }
+                .font(.system(size: ThreadAvatar.size * 0.45, weight: .semibold))
                 .foregroundStyle(Theme.onAccent(FeddyCore.shared.config))
             )
     }
@@ -538,10 +550,10 @@ private struct FeedbackRow: View {
         }
         .buttonStyle(.bordered)
         .tint(accent)
-        .controlSize(.mini)
+        .controlSize(.small)
         .disabled(isDisabled)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 34)
+        .padding(.leading, ThreadAvatar.inset)
         .padding(.trailing, 48)
     }
 
