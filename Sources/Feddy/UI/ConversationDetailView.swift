@@ -49,6 +49,7 @@ struct ConversationDetailView: View {
             }
             .sheet(isPresented: $showEmailSheet) {
                 EmailAskSheet(accent: accent) { emailKnown = true }
+                    .feddyLanguage()
             }
             .task {
                 await model.loadInitial()
@@ -310,6 +311,7 @@ private struct AttachmentThumbnail: View {
                 .buttonStyle(.plain)
                 .fullScreenCover(isPresented: $showFullScreen) {
                     AttachmentFullScreen(attachment: attachment)
+                        .feddyLanguage()
                 }
             case .loading:
                 placeholder
@@ -491,6 +493,7 @@ private struct MessageBubble: View {
 
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = FeddyLanguage.locale
         formatter.dateStyle = .short
         formatter.timeStyle = .short
         formatter.doesRelativeDateFormatting = true

@@ -60,6 +60,7 @@ struct ConversationRow: View {
 
     private static let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = FeddyLanguage.locale
         formatter.unitsStyle = .short
         return formatter
     }()

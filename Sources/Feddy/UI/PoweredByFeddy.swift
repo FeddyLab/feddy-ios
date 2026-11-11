@@ -24,6 +24,9 @@ struct PoweredByFeddy: View {
             }
             .font(.subheadline)
             .foregroundColor(.primary)
+            // An English phrase in every language: it reads left to right
+            // even in an Arabic panel.
+            .environment(\.layoutDirection, .leftToRight)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

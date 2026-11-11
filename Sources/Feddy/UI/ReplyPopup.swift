@@ -358,6 +358,7 @@ final class ReplyPopupViewController: UIViewController {
 
     private static let nowFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = FeddyLanguage.locale
         formatter.dateTimeStyle = .named
         return formatter
     }()
@@ -422,6 +423,14 @@ final class ReplyPopupCardView: UIView {
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
         ])
         buildMark()
+        // The card sits in the host's window, which runs in the host app's
+        // direction; the panel's language decides this card's.
+        if FeddyLanguage.isRightToLeft { Self.forceRightToLeft(self) }
+    }
+
+    private static func forceRightToLeft(_ view: UIView) {
+        view.semanticContentAttribute = .forceRightToLeft
+        view.subviews.forEach(forceRightToLeft)
     }
 
     @available(*, unavailable)

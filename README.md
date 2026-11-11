@@ -166,7 +166,7 @@ helpful?" under the latest auto-reply. Yes closes the conversation as
 resolved by the user — they can still reply within 7 days to reopen it. No
 leaves it open and flags the reply in the dashboard. The question goes away
 once answered or once a person has replied. Nothing to configure on the app
-side: the strings ship in the SDK's ten languages.
+side: the strings ship in every language the SDK speaks.
 
 ## Images
 
@@ -186,9 +186,14 @@ without the image row.
 
 ## Localization
 
-The panel follows the device language and ships in ten: English, 简体中文,
-繁體中文, 日本語, 한국어, Deutsch, Français, Español, Português (Brasil),
-and Русский. Anything else falls back to English.
+The panel follows the device language and ships in seventeen: English,
+简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español, Português
+(Brasil), Русский, Italiano, Türkçe, Polski, Bahasa Indonesia, Tiếng Việt,
+ไทย and العربية. Anything else falls back to English. Your app does not
+need to be localized into these languages itself: the panel picks its
+language from the device, not from your app's localizations. In Arabic
+the panel and the reply popup lay out right to left; the rest of your app
+is untouched.
 
 The five topics every project starts with — Bug, Feature, Question,
 Billing, Other — are translated by the SDK. Topics you add in the

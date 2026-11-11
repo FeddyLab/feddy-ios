@@ -1,7 +1,36 @@
 import Foundation
+#if canImport(SwiftUI)
+import SwiftUI
+#endif
 
-/// UI copy, resolved from the package's own bundle so the panel follows
-/// the device language instead of whatever the host app happens to ship.
+/// The language the panel speaks: the device's, picked from the package's
+/// own localizations. Not `Bundle.module` as is — that follows the host
+/// app's localizations, so an English-only app showed English to a Chinese
+/// phone while the server, reading the same `Locale.preferredLanguages`,
+/// sent its topics in Chinese. Resolved once: iOS restarts apps when the
+/// language changes.
+enum FeddyLanguage {
+    static let localization: String = Bundle.preferredLocalizations(
+        from: Bundle.module.localizations,
+        forPreferences: Locale.preferredLanguages
+    ).first ?? "en"
+
+    static let bundle: Bundle = Bundle.module
+        .path(forResource: localization, ofType: "lproj")
+        .flatMap(Bundle.init(path:)) ?? .module
+
+    /// For dates and numbers, so "2 min ago" is in the panel's language too.
+    static let locale = Locale(identifier: localization)
+
+    static let isRightToLeft: Bool = {
+        if #available(iOS 16, macOS 13, *) {
+            return Locale.Language(identifier: localization).characterDirection == .rightToLeft
+        }
+        return Locale.characterDirection(forLanguage: localization) == .rightToLeft
+    }()
+}
+
+/// UI copy in `FeddyLanguage`.
 enum Strings {
     static var messages: String { localized("messages") }
     static var newMessage: String { localized("new_message") }
@@ -56,6 +85,18 @@ enum Strings {
     }
 
     private static func localized(_ key: String) -> String {
-        NSLocalizedString(key, bundle: .module, comment: "")
+        NSLocalizedString(key, bundle: FeddyLanguage.bundle, comment: "")
     }
 }
+
+#if canImport(SwiftUI)
+extension View {
+    /// The panel's language and reading direction, set at every root the
+    /// panel presents (a sheet does not reliably inherit them before iOS 17).
+    /// Only the panel: the host app keeps its own.
+    func feddyLanguage() -> some View {
+        environment(\.locale, FeddyLanguage.locale)
+            .environment(\.layoutDirection, FeddyLanguage.isRightToLeft ? .rightToLeft : .leftToRight)
+    }
+}
+#endif

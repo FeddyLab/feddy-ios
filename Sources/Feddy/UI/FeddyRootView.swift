@@ -35,11 +35,13 @@ struct FeddyRootView: View {
             }
         }
         .navigationViewStyle(.stack)
+        .feddyLanguage()
         .sheet(isPresented: $showCompose, onDismiss: openPendingConversation) {
             NewConversationView { conversationId in
                 pendingOpenId = conversationId
                 showCompose = false
             }
+            .feddyLanguage()
         }
         .task {
             if startInCompose { showCompose = true }
