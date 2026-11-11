@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Feddy
 
@@ -35,5 +36,12 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(pick(["id-ID"]), "id")
         XCTAssertEqual(pick(["th-TH"]), "th")
         XCTAssertEqual(pick(["sv-SE", "en-US"]), "en")
+    }
+
+    func testMessageDirectionFollowsItsFirstLetter() {
+        XCTAssertEqual("كيف أزامن النصوص؟".writingDirection, .rightToLeft)
+        XCTAssertEqual("2 كيف".writingDirection, .rightToLeft)
+        XCTAssertEqual("How do I sync? شكرا".writingDirection, .leftToRight)
+        XCTAssertEqual("안녕하세요, 잘 받았습니다".writingDirection, .leftToRight)
     }
 }

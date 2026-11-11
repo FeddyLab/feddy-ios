@@ -434,6 +434,7 @@ private struct MessageBubble: View {
                 }
                 Text(part.body)
                     .font(.subheadline)
+                    .environment(\.layoutDirection, part.body.writingDirection)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(part.isFromContact ? Theme.ownBubble : Theme.surface)

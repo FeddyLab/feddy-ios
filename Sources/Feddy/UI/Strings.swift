@@ -99,4 +99,22 @@ extension View {
             .environment(\.layoutDirection, FeddyLanguage.isRightToLeft ? .rightToLeft : .leftToRight)
     }
 }
+
+extension String {
+    /// The direction this text runs in, from its first letter — what
+    /// dir="auto" does on the web. A message someone wrote keeps its own
+    /// direction inside a panel laid out the other way, so a wrapped English
+    /// line in the Arabic panel does not hang off the right edge.
+    var writingDirection: LayoutDirection {
+        for scalar in unicodeScalars {
+            switch scalar.value {
+            case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF:
+                return .rightToLeft
+            default:
+                if scalar.properties.isAlphabetic { return .leftToRight }
+            }
+        }
+        return FeddyLanguage.isRightToLeft ? .rightToLeft : .leftToRight
+    }
+}
 #endif
