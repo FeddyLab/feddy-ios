@@ -15,6 +15,8 @@ final class APIClient: @unchecked Sendable {
     private let baseURL: URL
     private let anonId: String
     private let session: URLSession
+    private let userDefaults: UserDefaults
+    private let deviceContextProvider: () -> [String: String]
     private let decoder = FeddyDecoding.decoder()
     /// Signed attachment URLs, kept until just before they expire. Guarded
     /// by a lock because the class is `@unchecked Sendable` and SwiftUI asks
@@ -22,6 +24,8 @@ final class APIClient: @unchecked Sendable {
     /// `Mutex`, which needs iOS 18; the package targets 15.
     private let signedURLsLock = NSLock()
     private var signedURLs: [String: (url: String, until: Date)] = [:]
+    private let syncLock = NSLock()
+    private static let syncedDeviceKey = "feddy.synced_device_v1"
 
     private func cachedURL(_ id: String) -> String? {
         signedURLsLock.lock()
@@ -46,11 +50,41 @@ final class APIClient: @unchecked Sendable {
         signedURLs[id] = nil
     }
 
-    init(projectId: String, baseURL: URL, anonId: String, session: URLSession = .shared) {
+    init(
+        projectId: String,
+        baseURL: URL,
+        anonId: String,
+        session: URLSession = .shared,
+        userDefaults: UserDefaults = .standard,
+        deviceContextProvider: @escaping () -> [String: String] = { DeviceContext.build() }
+    ) {
         self.projectId = projectId
         self.baseURL = baseURL
         self.anonId = anonId
         self.session = session
+        self.userDefaults = userDefaults
+        self.deviceContextProvider = deviceContextProvider
+    }
+
+    private func syncedDeviceFingerprint() -> String? {
+        syncLock.lock()
+        defer { syncLock.unlock() }
+        return userDefaults.string(forKey: Self.syncedDeviceKey)
+    }
+
+    private func saveSyncedDeviceFingerprint(_ value: String) {
+        syncLock.lock()
+        defer { syncLock.unlock() }
+        userDefaults.set(value, forKey: Self.syncedDeviceKey)
+    }
+
+    private static func encodedContextJSON(_ context: [String: String]) -> String? {
+        let nonEmpty = context.filter { !$0.value.isEmpty }
+        guard !nonEmpty.isEmpty,
+              let data = try? JSONSerialization.data(withJSONObject: nonEmpty, options: [.sortedKeys]),
+              let json = String(data: data, encoding: .utf8)
+        else { return nil }
+        return json
     }
 
     // MARK: - Endpoints
@@ -66,15 +100,22 @@ final class APIClient: @unchecked Sendable {
         avatarUrl: String?,
         attributes: [String: Any]
     ) async throws -> IdentifyResponse {
+        let context = deviceContextProvider()
         var body: [String: Any] = [
             "external_id": externalId,
             "locale": Locale.preferredLanguages.first ?? Locale.current.identifier,
+            "platform": "ios",
+            "context": context,
             "attributes": Self.sanitizeAttributes(attributes),
         ]
         if let email { body["email"] = email }
         if let name { body["name"] = name }
         if let avatarUrl { body["avatar_url"] = avatarUrl }
-        return try await request("v1/contacts/identify", method: "POST", body: body)
+        let res: IdentifyResponse = try await request("v1/contacts/identify", method: "POST", body: body)
+        if let fp = Self.encodedContextJSON(context) {
+            saveSyncedDeviceFingerprint(fp)
+        }
+        return res
     }
 
     func setEmail(_ email: String) async throws -> OkResponse {
@@ -147,7 +188,18 @@ final class APIClient: @unchecked Sendable {
     }
 
     func unreadCount() async throws -> UnreadCount {
-        try await request("v1/unread_count")
+        let fp = Self.encodedContextJSON(deviceContextProvider())
+        let changed = fp != nil && fp != syncedDeviceFingerprint()
+        var headers: [String: String] = [:]
+        if changed, let fp {
+            headers["X-Feddy-Platform"] = "ios"
+            headers["X-Feddy-Context"] = Data(fp.utf8).base64EncodedString()
+        }
+        let res: UnreadCount = try await request("v1/unread_count", extraHeaders: headers)
+        if changed, let fp {
+            saveSyncedDeviceFingerprint(fp)
+        }
+        return res
     }
 
     /// Permission to write one object, of one type, for one hour. The
@@ -225,7 +277,8 @@ final class APIClient: @unchecked Sendable {
         _ path: String,
         method: String = "GET",
         body: [String: Any]? = nil,
-        idempotencyKey: String? = nil
+        idempotencyKey: String? = nil,
+        extraHeaders: [String: String] = [:]
     ) async throws -> T {
         guard let url = URL(string: path, relativeTo: baseURL) else {
             throw APIError(status: 0, message: "invalid URL")
@@ -238,6 +291,9 @@ final class APIClient: @unchecked Sendable {
         // the reply promise, auto-replies); the API translates server-side
         // and falls back to the default text for anything it lacks.
         request.setValue(Self.preferredLocale, forHTTPHeaderField: "X-Feddy-Locale")
+        for (key, value) in extraHeaders {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
         if let idempotencyKey {
             request.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
         }
