@@ -38,10 +38,12 @@ struct ConversationRow: View {
                 .lineLimit(1)
             }
             Spacer(minLength: 8)
-            Circle()
-                .fill(conversation.hasUnread ? accent : Color.clear)
-                .frame(width: 8, height: 8)
-                .accessibilityLabel(conversation.hasUnread ? Strings.newReply : "")
+            if conversation.hasUnread {
+                Circle()
+                    .fill(accent)
+                    .frame(width: 8, height: 8)
+                    .accessibilityLabel(Strings.newReply)
+            }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
