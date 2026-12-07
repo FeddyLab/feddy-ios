@@ -18,7 +18,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in
 `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/FeddyLab/feddy-ios", from: "0.8.7")
+.package(url: "https://github.com/FeddyLab/feddy-ios", from: "0.8.8")
 ```
 
 ## Quick start
@@ -51,12 +51,45 @@ func application(_ application: UIApplication,
 ```
 
 ```swift
-Feddy.present()                    // home: greeting, new message, recent conversations
+Feddy.present()                    // home: greeting, new message, common questions, recent conversations
 Feddy.presentNewConversation()     // straight into the compose form
 ```
 
 Both calls work from UIKit and SwiftUI hosts — the UI is presented
 modally over whatever is currently on screen.
+
+## Local help & in-app actions (optional)
+
+Register offline help entries (for example bundled video guides) and handle
+action buttons triggered from local articles, cloud FAQ items, or automated
+chat replies:
+
+```swift
+Feddy.localArticles = [
+    FeddyLocalArticle(
+        id: "getting-started",
+        title: "Getting started guide",
+        subtitle: "30s walkthrough",
+        actionKey: "open_walkthrough"
+    ),
+]
+Feddy.supportedActionKeys = ["open_walkthrough", "restore_purchase"]
+Feddy.onAction = { key in
+    switch key {
+    case "open_walkthrough":
+        // Present your local video or screen
+        break
+    case "restore_purchase":
+        // Trigger purchase restoration
+        break
+    default:
+        break
+    }
+}
+```
+
+Cloud FAQ entries and chat replies hide action buttons whose key is not in
+`supportedActionKeys`, so older app versions never show dead buttons.
 
 ## Identify your user (optional)
 
