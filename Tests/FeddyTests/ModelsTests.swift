@@ -93,6 +93,30 @@ final class ModelsTests: XCTestCase {
         XCTAssertTrue(legacy.attachmentsEnabled)
     }
 
+    func testDecodesReplyPendingWithFallbackForOlderServers() throws {
+        let withTrue = """
+        { "id": "conv-1", "status": "open", "subject": null, "last_seq": 1, "reply_pending": true, "parts": [] }
+        """
+        let pendingDetail = try FeddyDecoding.decoder()
+            .decode(ConversationDetail.self, from: Data(withTrue.utf8))
+        XCTAssertTrue(pendingDetail.isReplyPending)
+
+        let older = """
+        { "id": "conv-1", "status": "open", "subject": null, "last_seq": 1, "parts": [] }
+        """
+        let legacyDetail = try FeddyDecoding.decoder()
+            .decode(ConversationDetail.self, from: Data(older.utf8))
+        XCTAssertFalse(legacyDetail.isReplyPending)
+
+        let created = try FeddyDecoding.decoder()
+            .decode(CreatedConversation.self, from: Data(#"{"id":"c1","status":"open","last_seq":1,"reply_pending":true}"#.utf8))
+        XCTAssertTrue(created.isReplyPending)
+
+        let appended = try FeddyDecoding.decoder()
+            .decode(AppendedPart.self, from: Data(#"{"conversation_id":"c1","seq":2,"status":"open","reply_pending":true}"#.utf8))
+        XCTAssertTrue(appended.isReplyPending)
+    }
+
     func testRejectsMalformedDates() {
         let json = """
         { "unread_count": 1 }

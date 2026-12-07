@@ -48,37 +48,59 @@ final class ConversationListModel: ObservableObject {
     }
 }
 
+/// An optimistic message displayed immediately on tap until the server
+/// confirms it with a permanent seq, or kept in place for one-tap retry on
+/// network failure.
+@MainActor
+struct PendingMessage: Identifiable {
+    enum State: Equatable {
+        case sending
+        case failed(String)
+    }
+
+    let id: UUID
+    let body: String
+    let localImages: [AttachmentTrayModel.Item]
+    let idempotencyKey: String
+    let createdAt: Date
+    var state: State
+}
+
 @MainActor
 final class ConversationDetailModel: ObservableObject {
     @Published private(set) var conversationId: String
     @Published var parts: [Part] = []
+    @Published var pendingMessages: [PendingMessage] = []
     @Published var subject: String?
     @Published var status = "open"
-    @Published var isSending = false
-    @Published var sendError: String?
-    /// The user just closed this thread by rating an auto-reply helpful.
-    /// Drives the wording under the composer; the server state is `status`.
-    @Published var resolvedByUser = false
-    @Published var isRating = false
-    /// Shown briefly where the rating buttons were, after an answer.
-    @Published var thanksSeq: Int?
+    /// True while the server is preparing an automated reply; drives the
+    /// typing indicator bubble and switches polling to 1.5s.
+    @Published var replyPending: Bool
+    @Published var isRequestingHuman = false
+    /// Seq of the auto-reply the user just escalated to a person.
+    @Published var handedOffSeq: Int?
 
     private var reportedSeq = 0
-    private var pendingIdempotencyKey: String?
+    private var deliveryTask: Task<Void, Never>?
 
-    init(conversationId: String) {
+    private static let normalPollInterval: UInt64 = 5_000_000_000
+    private static let fastPollInterval: UInt64 = 1_500_000_000
+    private static let pollSleepStep: UInt64 = 500_000_000
+
+    init(conversationId: String, initialReplyPending: Bool = false) {
         self.conversationId = conversationId
+        self.replyPending = initialReplyPending
     }
 
     var maxSeq: Int { parts.last?.seq ?? 0 }
-    /// The email ask follows a person's reply, not the bot's: a bot answer
-    /// gives no reason to expect mail worth being notified about.
+    /// The email ask follows a person's reply, not an automated one: an
+    /// automated answer gives no reason to expect mail worth being notified about.
     var hasTeammateReply: Bool { parts.contains { $0.authorType == "teammate" } }
 
-    /// The auto-reply that can still be rated: the latest bot message, as
-    /// long as nobody has rated it and no teammate has replied since. The
-    /// user's own follow-ups leave the question standing.
-    var feedbackTarget: Part? {
+    /// The latest automated reply that has not been escalated yet, while the
+    /// thread is still open and no human teammate has replied after it.
+    var handoffPromptTarget: Part? {
+        guard status != "closed" else { return nil }
         guard let bot = parts.last(where: { $0.isFromBot }), bot.botFeedback == nil else {
             return nil
         }
@@ -88,46 +110,53 @@ final class ConversationDetailModel: ObservableObject {
         return bot
     }
 
-    func rate(seq: Int, helpful: Bool) async {
-        guard let client = FeddyCore.shared.client, !isRating else { return }
-        isRating = true
-        defer { isRating = false }
+    func requestHuman(seq: Int) async {
+        guard let client = FeddyCore.shared.client, !isRequestingHuman else { return }
+        isRequestingHuman = true
+        defer { isRequestingHuman = false }
         do {
             let result = try await client.sendBotFeedback(
-                conversationId: conversationId, seq: seq, helpful: helpful
+                conversationId: conversationId, seq: seq, helpful: false
             )
             if let index = parts.firstIndex(where: { $0.seq == seq }) {
-                parts[index].botFeedback = helpful ? "helpful" : "not_helpful"
+                parts[index].botFeedback = "not_helpful"
             }
-            thanksSeq = seq
-            if result.status == "closed", status != "closed" {
+            handedOffSeq = seq
+            replyPending = false
+            if result.status == "closed" {
                 status = "closed"
-                resolvedByUser = true
             }
-            // A "no" is answered with the fallback message; the server holds
-            // it back for a moment and the regular poll brings it in.
-            _ = result.replySeq
+            // Pull the immediate reassurance message written server-side.
+            await pollOnce()
         } catch {
-            // Rated from another device already, or offline: the next poll
-            // draws the truth, and there is nothing further to ask here.
             if let index = parts.firstIndex(where: { $0.seq == seq }) {
-                parts[index].botFeedback = "unknown"
+                parts[index].botFeedback = "not_helpful"
             }
+            handedOffSeq = seq
         }
     }
 
     func loadInitial() async {
         guard let client = FeddyCore.shared.client else { return }
+        FeddyCore.shared.cancelFastReplyCheck()
         guard let detail = try? await client.conversation(id: conversationId) else { return }
         parts = detail.parts
         subject = detail.subject
         status = detail.status
+        replyPending = detail.isReplyPending
         await reportRead()
     }
 
     func pollLoop() async {
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            var elapsed: UInt64 = 0
+            while !Task.isCancelled {
+                let target = replyPending ? Self.fastPollInterval : Self.normalPollInterval
+                if elapsed >= target { break }
+                let step = min(Self.pollSleepStep, target - elapsed)
+                try? await Task.sleep(nanoseconds: step)
+                elapsed += step
+            }
             guard !Task.isCancelled else { return }
             await pollOnce()
         }
@@ -139,47 +168,106 @@ final class ConversationDetailModel: ObservableObject {
         else { return }
         subject = fresh.subject ?? subject
         status = fresh.status
+        replyPending = fresh.isReplyPending
         guard !fresh.parts.isEmpty else { return }
         merge(fresh.parts)
         await reportRead()
     }
 
-    func send(_ text: String, tray: AttachmentTrayModel? = nil) async -> Bool {
-        guard let client = FeddyCore.shared.client, !isSending else { return false }
+    /// Inserts an optimistic bubble right away, clears the attachment tray,
+    /// and delivers in order in the background. Returns true when accepted.
+    @discardableResult
+    func enqueueSend(_ text: String, tray: AttachmentTrayModel? = nil) -> Bool {
+        guard FeddyCore.shared.client != nil else { return false }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
-        isSending = true
-        sendError = nil
-        defer { isSending = false }
-        let key = pendingIdempotencyKey ?? UUID().uuidString
-        pendingIdempotencyKey = key
+        let images = tray?.items ?? []
+        let pending = PendingMessage(
+            id: UUID(),
+            body: trimmed,
+            localImages: images,
+            idempotencyKey: UUID().uuidString,
+            createdAt: Date(),
+            state: .sending
+        )
+        pendingMessages.append(pending)
+        tray?.clear()
+        scheduleDelivery(pendingId: pending.id)
+        return true
+    }
+
+    func retry(pendingId: UUID) {
+        guard let index = pendingMessages.firstIndex(where: { $0.id == pendingId }) else { return }
+        guard case .failed = pendingMessages[index].state else { return }
+        pendingMessages[index].state = .sending
+        scheduleDelivery(pendingId: pendingId)
+    }
+
+    private func scheduleDelivery(pendingId: UUID) {
+        let previous = deliveryTask
+        deliveryTask = Task { [weak self] in
+            await previous?.value
+            await self?.deliver(pendingId: pendingId)
+        }
+    }
+
+    private func deliver(pendingId: UUID) async {
+        guard let client = FeddyCore.shared.client,
+              let item = pendingMessages.first(where: { $0.id == pendingId })
+        else { return }
         do {
-            // Uploaded before the message is written, and left in the tray if
-            // it fails: the reply can then be retried whole rather than
-            // costing the words that were typed with the screenshot.
-            let files = try await tray?.upload(using: client) ?? []
+            var uploaded: [UploadedAttachment] = []
+            for image in item.localImages {
+                uploaded.append(
+                    try await AttachmentUpload.send(image.data, filename: image.filename, api: client)
+                )
+            }
             let result = try await client.appendPart(
-                conversationId: conversationId, body: trimmed, attachments: files, idempotencyKey: key
+                conversationId: conversationId,
+                body: item.body,
+                attachments: uploaded,
+                idempotencyKey: item.idempotencyKey
             )
-            pendingIdempotencyKey = nil
-            tray?.clear()
             if result.conversationId != conversationId {
                 // Closed for 7+ days: the server started a fresh conversation.
                 conversationId = result.conversationId
                 parts = []
                 reportedSeq = 0
+                pendingMessages.removeAll { $0.id == pendingId }
+                replyPending = result.isReplyPending
                 await loadInitial()
             } else {
+                replyPending = result.isReplyPending
                 await pollOnce()
+                if !parts.contains(where: { $0.seq == result.seq }) {
+                    merge([
+                        Part(
+                            seq: result.seq,
+                            authorType: "contact",
+                            body: item.body,
+                            createdAt: item.createdAt,
+                            authorName: nil,
+                            authorAvatarUrl: nil,
+                            attachments: nil,
+                            botFeedback: nil
+                        ),
+                    ])
+                }
+                pendingMessages.removeAll { $0.id == pendingId }
             }
-            return true
         } catch let error as APIError {
-            sendError = error.isRateLimited ? Strings.rateLimited : Strings.errorGeneric
-            return false
+            updatePendingState(
+                pendingId,
+                state: .failed(error.isRateLimited ? Strings.rateLimited : Strings.errorGeneric)
+            )
         } catch {
-            sendError = Strings.errorGeneric
-            return false
+            updatePendingState(pendingId, state: .failed(Strings.errorGeneric))
         }
+    }
+
+    private func updatePendingState(_ id: UUID, state: PendingMessage.State) {
+        guard let index = pendingMessages.firstIndex(where: { $0.id == id }) else { return }
+        pendingMessages[index].state = state
     }
 
     private func merge(_ incoming: [Part]) {
@@ -207,7 +295,7 @@ final class ComposeModel: ObservableObject {
     @Published var categoryCode: String?
     @Published var isSubmitting = false
     @Published var submitError: String?
-    @Published var createdConversationId: String?
+    @Published var createdConversation: CreatedConversation?
 
     private var pendingIdempotencyKey: String?
 
@@ -227,7 +315,7 @@ final class ComposeModel: ObservableObject {
             )
             pendingIdempotencyKey = nil
             tray?.clear()
-            createdConversationId = created.id
+            createdConversation = created
         } catch let error as APIError {
             submitError = error.isRateLimited ? Strings.rateLimited : Strings.errorGeneric
         } catch {

@@ -26,11 +26,11 @@
 "category.billing" = "Pembayaran";
 "category.other" = "Lainnya";
 "topic_choose" = "Pilih topik";
-"feedback_prompt" = "Apakah ini membantu?";
-"feedback_yes" = "Ya";
-"feedback_no" = "Tidak";
-"feedback_thanks" = "Terima kasih atas masukannya.";
-"resolved_notice" = "Senang bisa membantu — percakapan ini sekarang ditutup. Balas dalam 7 hari untuk melanjutkannya; setelah itu, percakapan baru akan dimulai.";
+"automated_notice" = "Otomatis · Tim dapat membantu";
+"talk_to_human" = "Belum selesai? Hubungi tim kami";
+"handed_off_notice" = "Diteruskan ke tim kami — kami akan segera membalas.";
+"retry" = "Coba lagi";
+"send_failed" = "Gagal dikirim";
 "attach" = "Lampirkan gambar";
 "attach_type_error" = "Hanya gambar yang bisa dilampirkan.";
 "attach_size_error" = "Gambar terlalu besar (maks. 10 MB).";

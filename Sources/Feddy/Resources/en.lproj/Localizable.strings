@@ -26,11 +26,11 @@
 "category.billing" = "Billing";
 "category.other" = "Other";
 "topic_choose" = "Choose a topic";
-"feedback_prompt" = "Was this helpful?";
-"feedback_yes" = "Yes";
-"feedback_no" = "No";
-"feedback_thanks" = "Thanks for letting us know.";
-"resolved_notice" = "Glad that helped — this conversation is now closed. Reply within 7 days to continue it; after that a new conversation starts.";
+"automated_notice" = "Automated · Team can step in";
+"talk_to_human" = "Didn't solve it? Talk to a person";
+"handed_off_notice" = "Passed to our team — we'll reply soon.";
+"retry" = "Retry";
+"send_failed" = "Not delivered";
 "attach" = "Attach image";
 "attach_type_error" = "Only images can be attached.";
 "attach_size_error" = "That image is too large (10 MB max).";

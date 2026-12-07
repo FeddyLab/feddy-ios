@@ -26,11 +26,11 @@
 "category.billing" = "Thanh toán";
 "category.other" = "Khác";
 "topic_choose" = "Chọn chủ đề";
-"feedback_prompt" = "Câu trả lời này có hữu ích không?";
-"feedback_yes" = "Có";
-"feedback_no" = "Không";
-"feedback_thanks" = "Cảm ơn bạn đã cho chúng tôi biết.";
-"resolved_notice" = "Rất vui vì đã giúp được bạn — cuộc trò chuyện này đã đóng. Hãy trả lời trong vòng 7 ngày để tiếp tục; sau đó, một cuộc trò chuyện mới sẽ bắt đầu.";
+"automated_notice" = "Tự động · Đội ngũ có thể hỗ trợ";
+"talk_to_human" = "Chưa giải quyết được? Gặp nhân viên";
+"handed_off_notice" = "Đã chuyển cho đội ngũ — chúng tôi sẽ phản hồi sớm.";
+"retry" = "Thử lại";
+"send_failed" = "Gửi thất bại";
 "attach" = "Đính kèm ảnh";
 "attach_type_error" = "Chỉ có thể đính kèm ảnh.";
 "attach_size_error" = "Ảnh quá lớn (tối đa 10 MB).";

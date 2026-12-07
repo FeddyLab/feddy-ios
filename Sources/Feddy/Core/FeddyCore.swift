@@ -13,6 +13,7 @@ final class FeddyCore: @unchecked Sendable {
     private let stateQueue = DispatchQueue(label: "app.feddy.sdk.state")
     private var refreshTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
+    private var fastReplyCheckTask: Task<Void, Never>?
 
     /// Spec 5.1: the entry-point badge is fed by a foreground poll as well
     /// as by explicit refreshes. iOS suspends the task in the background,
@@ -60,6 +61,26 @@ final class FeddyCore: @unchecked Sendable {
     func loadConfig() async {
         guard let client, config == nil else { return }
         config = try? await client.config()
+    }
+
+    /// Runs two short follow-up checks (at 5s and 15s) after the user leaves
+    /// a thread while a reply is still in flight, so the in-app reply banner
+    /// surfaces quickly instead of waiting for the 30s background poll.
+    func scheduleFastReplyCheck() {
+        guard isConfigured else { return }
+        fastReplyCheckTask?.cancel()
+        fastReplyCheckTask = Task { [weak self] in
+            for delay in [5_000_000_000 as UInt64, 10_000_000_000 as UInt64] {
+                try? await Task.sleep(nanoseconds: delay)
+                guard !Task.isCancelled, let self else { return }
+                self.refresh()
+            }
+        }
+    }
+
+    func cancelFastReplyCheck() {
+        fastReplyCheckTask?.cancel()
+        fastReplyCheckTask = nil
     }
 
     // MARK: - Unread

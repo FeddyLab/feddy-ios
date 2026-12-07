@@ -9,7 +9,8 @@ struct FeddyRootView: View {
     @StateObject private var model = ConversationListModel()
     @State private var showCompose = false
     @State private var selectedConversationId: String?
-    @State private var pendingOpenId: String?
+    @State private var pendingOpen: (id: String, replyPending: Bool)?
+    @State private var replyPendingConversationId: String?
     @Environment(\.presentationMode) private var presentationMode
 
     var body: some View {
@@ -17,6 +18,7 @@ struct FeddyRootView: View {
             HomeView(
                 model: model,
                 selectedConversationId: $selectedConversationId,
+                replyPendingConversationId: replyPendingConversationId,
                 onNewMessage: { showCompose = true }
             )
             .safeAreaInset(edge: .bottom, spacing: 0) { poweredBy }
@@ -37,8 +39,8 @@ struct FeddyRootView: View {
         .navigationViewStyle(.stack)
         .feddyLanguage()
         .sheet(isPresented: $showCompose, onDismiss: openPendingConversation) {
-            NewConversationView { conversationId in
-                pendingOpenId = conversationId
+            NewConversationView { conversationId, replyPending in
+                pendingOpen = (conversationId, replyPending)
                 showCompose = false
             }
             .feddyLanguage()
@@ -57,6 +59,7 @@ struct FeddyRootView: View {
                 model.markReadLocally(id)
             } else {
                 // Back from a thread: pick up read state and any new replies.
+                replyPendingConversationId = nil
                 Task { await model.load() }
             }
         }
@@ -82,11 +85,12 @@ struct FeddyRootView: View {
     /// waits for the reload so the row the link binds to exists.
     @MainActor
     private func openPendingConversation() {
-        guard let id = pendingOpenId else { return }
-        pendingOpenId = nil
+        guard let target = pendingOpen else { return }
+        pendingOpen = nil
+        replyPendingConversationId = target.replyPending ? target.id : nil
         Task {
             await model.load()
-            selectedConversationId = id
+            selectedConversationId = target.id
         }
     }
 }

@@ -26,11 +26,11 @@
 "category.billing" = "账单";
 "category.other" = "其他";
 "topic_choose" = "选择一个分类";
-"feedback_prompt" = "这个回答有帮助吗？";
-"feedback_yes" = "有帮助";
-"feedback_no" = "没帮助";
-"feedback_thanks" = "感谢你的反馈。";
-"resolved_notice" = "很高兴帮到你——本会话已关闭。7 天内回复可以继续，超过后将新建会话。";
+"automated_notice" = "自动回复 · 随时可转人工";
+"talk_to_human" = "没解决？联系人工客服";
+"handed_off_notice" = "已转交客服，我们会尽快回复。";
+"retry" = "重试";
+"send_failed" = "发送失败";
 "attach" = "添加图片";
 "attach_type_error" = "只能添加图片。";
 "attach_size_error" = "图片太大了（最大 10 MB）。";

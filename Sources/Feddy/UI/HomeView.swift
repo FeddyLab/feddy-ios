@@ -17,6 +17,7 @@ enum HomeSection: Hashable {
 struct HomeView: View {
     @ObservedObject var model: ConversationListModel
     @Binding var selectedConversationId: String?
+    var replyPendingConversationId: String?
     let onNewMessage: () -> Void
 
     /// Enough to pick a thread back up without pushing whatever comes
@@ -62,7 +63,10 @@ struct HomeView: View {
                     set: { if !$0 { selectedConversationId = nil } }
                 )
             ) {
-                ConversationDetailView(conversationId: id)
+                ConversationDetailView(
+                    conversationId: id,
+                    initialReplyPending: replyPendingConversationId == id
+                )
             } label: {
                 EmptyView()
             }
@@ -150,7 +154,10 @@ struct HomeView: View {
                     let recent = Array(model.conversations.prefix(Self.recentLimit))
                     ForEach(recent) { conversation in
                         NavigationLink(tag: conversation.id, selection: $selectedConversationId) {
-                            ConversationDetailView(conversationId: conversation.id)
+                            ConversationDetailView(
+                                conversationId: conversation.id,
+                                initialReplyPending: replyPendingConversationId == conversation.id
+                            )
                         } label: {
                             ConversationRow(conversation: conversation, accent: accent)
                                 .padding(.horizontal, 16)
@@ -166,9 +173,21 @@ struct HomeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         } else if model.loadFailed {
-            Text(Strings.errorGeneric)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Text(Strings.errorGeneric)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Button(Strings.retry) {
+                    Task { await model.load() }
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(accent)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }

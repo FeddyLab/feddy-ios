@@ -67,14 +67,17 @@ enum AttachmentUpload {
         return out as Data
     }
 
-    /// Compress, ask for a slot, PUT the bytes. Returns the descriptor the
-    /// message write needs.
+    /// Compress on a background thread, ask for a slot, PUT the bytes.
+    /// Returns the descriptor the message write needs.
     static func send(
         _ data: Data,
         filename: String,
         api: APIClient
     ) async throws -> UploadedAttachment {
-        guard let prepared = prepare(data) else {
+        let prepared = await Task.detached(priority: .userInitiated) {
+            Self.prepare(data)
+        }.value
+        guard let prepared else {
             throw APIError(status: 0, message: "unreadable image")
         }
         guard prepared.count <= AttachmentLimits.maxBytes else {

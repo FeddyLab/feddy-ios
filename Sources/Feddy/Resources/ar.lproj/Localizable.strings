@@ -26,11 +26,11 @@
 "category.billing" = "الدفع";
 "category.other" = "أخرى";
 "topic_choose" = "اختر موضوعًا";
-"feedback_prompt" = "هل كان هذا مفيدًا؟";
-"feedback_yes" = "نعم";
-"feedback_no" = "لا";
-"feedback_thanks" = "شكرًا لإخبارنا.";
-"resolved_notice" = "يسعدنا أن ذلك ساعدك — تم إغلاق هذه المحادثة الآن. رد خلال 7 أيام لمتابعتها؛ بعد ذلك ستبدأ محادثة جديدة.";
+"automated_notice" = "رد تلقائي · يمكن للفريق التدخل";
+"talk_to_human" = "لم تُحل المشكلة؟ تحدث مع شخص";
+"handed_off_notice" = "تم التحويل إلى فريقنا — سنرد قريبًا.";
+"retry" = "إعادة المحاولة";
+"send_failed" = "فشل الإرسال";
 "attach" = "إرفاق صورة";
 "attach_type_error" = "يمكن إرفاق الصور فقط.";
 "attach_size_error" = "الصورة كبيرة جدًا (10 ميغابايت كحد أقصى).";

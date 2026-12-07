@@ -26,11 +26,11 @@
 "category.billing" = "Facturation";
 "category.other" = "Autre";
 "topic_choose" = "Choisir un sujet";
-"feedback_prompt" = "Cette réponse vous a-t-elle aidé ?";
-"feedback_yes" = "Oui";
-"feedback_no" = "Non";
-"feedback_thanks" = "Merci pour votre retour.";
-"resolved_notice" = "Ravi que cela ait aidé — cette conversation est maintenant close. Répondez sous 7 jours pour la poursuivre ; passé ce délai, une nouvelle conversation démarrera.";
+"automated_notice" = "Automatique · L'équipe peut intervenir";
+"talk_to_human" = "Pas résolu ? Parler à une personne";
+"handed_off_notice" = "Transmis à notre équipe — nous répondrons bientôt.";
+"retry" = "Réessayer";
+"send_failed" = "Échec de l'envoi";
 "attach" = "Joindre une image";
 "attach_type_error" = "Seules des images peuvent être jointes.";
 "attach_size_error" = "Cette image est trop volumineuse (10 Mo maximum).";

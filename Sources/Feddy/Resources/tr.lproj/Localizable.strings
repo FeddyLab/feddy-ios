@@ -26,11 +26,11 @@
 "category.billing" = "Ödeme";
 "category.other" = "Diğer";
 "topic_choose" = "Bir konu seçin";
-"feedback_prompt" = "Bu yardımcı oldu mu?";
-"feedback_yes" = "Evet";
-"feedback_no" = "Hayır";
-"feedback_thanks" = "Bildirdiğiniz için teşekkürler.";
-"resolved_notice" = "Yardımcı olabildiğimize sevindik — bu görüşme artık kapatıldı. Devam etmek için 7 gün içinde yanıt verin; sonrasında yeni bir görüşme başlar.";
+"automated_notice" = "Otomatik · Ekip devreye girebilir";
+"talk_to_human" = "Çözülmedi mi? Bir kişiyle görüş";
+"handed_off_notice" = "Ekibimize iletildi — en kısa sürede yanıtlayacağız.";
+"retry" = "Tekrar dene";
+"send_failed" = "Gönderilemedi";
 "attach" = "Görsel ekle";
 "attach_type_error" = "Yalnızca görsel eklenebilir.";
 "attach_size_error" = "Görsel çok büyük (en fazla 10 MB).";

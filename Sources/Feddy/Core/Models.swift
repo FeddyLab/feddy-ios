@@ -130,20 +130,31 @@ struct ConversationDetail: Decodable {
     let status: String
     let subject: String?
     let lastSeq: Int
+    /// True while the server is preparing an automated reply; optional so
+    /// older servers decode cleanly.
+    let replyPending: Bool?
     let parts: [Part]
+
+    var isReplyPending: Bool { replyPending ?? false }
 }
 
 struct CreatedConversation: Decodable {
     let id: String
     let status: String
     let lastSeq: Int
+    let replyPending: Bool?
+
+    var isReplyPending: Bool { replyPending ?? false }
 }
 
 struct AppendedPart: Decodable {
     let conversationId: String
     let seq: Int
     let status: String
+    let replyPending: Bool?
     let renewedFrom: String?
+
+    var isReplyPending: Bool { replyPending ?? false }
 }
 
 struct BotFeedbackResponse: Decodable {

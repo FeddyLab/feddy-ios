@@ -26,11 +26,11 @@
 "category.billing" = "Abrechnung";
 "category.other" = "Sonstiges";
 "topic_choose" = "Thema wählen";
-"feedback_prompt" = "War diese Antwort hilfreich?";
-"feedback_yes" = "Ja";
-"feedback_no" = "Nein";
-"feedback_thanks" = "Danke für die Rückmeldung.";
-"resolved_notice" = "Schön, dass es geholfen hat – diese Unterhaltung ist jetzt abgeschlossen. Antworte innerhalb von 7 Tagen, um sie fortzusetzen; danach beginnt eine neue.";
+"automated_notice" = "Automatisch · Team kann übernehmen";
+"talk_to_human" = "Nicht gelöst? Mit jemandem sprechen";
+"handed_off_notice" = "An unser Team weitergeleitet – wir melden uns bald.";
+"retry" = "Erneut versuchen";
+"send_failed" = "Nicht gesendet";
 "attach" = "Bild anhängen";
 "attach_type_error" = "Es können nur Bilder angehängt werden.";
 "attach_size_error" = "Dieses Bild ist zu groß (max. 10 MB).";

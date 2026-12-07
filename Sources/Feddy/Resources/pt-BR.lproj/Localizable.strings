@@ -26,11 +26,11 @@
 "category.billing" = "Cobrança";
 "category.other" = "Outro";
 "topic_choose" = "Escolha um assunto";
-"feedback_prompt" = "Esta resposta ajudou?";
-"feedback_yes" = "Sim";
-"feedback_no" = "Não";
-"feedback_thanks" = "Obrigado por nos avisar.";
-"resolved_notice" = "Que bom que ajudou — esta conversa foi encerrada. Responda em até 7 dias para continuá-la; depois disso, uma nova conversa começa.";
+"automated_notice" = "Automático · A equipe pode ajudar";
+"talk_to_human" = "Não resolveu? Falar com uma pessoa";
+"handed_off_notice" = "Encaminhado para nossa equipe — responderemos em breve.";
+"retry" = "Tentar novamente";
+"send_failed" = "Falha no envio";
 "attach" = "Anexar imagem";
 "attach_type_error" = "Só é possível anexar imagens.";
 "attach_size_error" = "Esta imagem é muito grande (máximo de 10 MB).";

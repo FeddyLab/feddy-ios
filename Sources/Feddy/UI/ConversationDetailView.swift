@@ -15,8 +15,13 @@ struct ConversationDetailView: View {
 
     private var accent: Color { Theme.accent(FeddyCore.shared.config) }
 
-    init(conversationId: String) {
-        _model = StateObject(wrappedValue: ConversationDetailModel(conversationId: conversationId))
+    init(conversationId: String, initialReplyPending: Bool = false) {
+        _model = StateObject(
+            wrappedValue: ConversationDetailModel(
+                conversationId: conversationId,
+                initialReplyPending: initialReplyPending
+            )
+        )
     }
 
     var body: some View {
@@ -55,6 +60,15 @@ struct ConversationDetailView: View {
                 await model.loadInitial()
                 await model.pollLoop()
             }
+            .onDisappear {
+                if model.replyPending {
+                    FeddyCore.shared.scheduleFastReplyCheck()
+                }
+            }
+    }
+
+    private var firstBotSeq: Int? {
+        model.parts.first(where: { $0.isFromBot })?.seq
     }
 
     private var messageList: some View {
@@ -66,18 +80,31 @@ struct ConversationDetailView: View {
                             part: part,
                             accent: accent,
                             startsRun: index == 0
-                                || model.parts[index - 1].authorRunKey != part.authorRunKey
+                                || model.parts[index - 1].authorRunKey != part.authorRunKey,
+                            isFirstAutomatedReply: part.seq == firstBotSeq
                         )
                         .id(part.seq)
+                    }
+                    ForEach(model.pendingMessages) { pending in
+                        PendingMessageBubble(message: pending) {
+                            model.retry(pendingId: pending.id)
+                        }
+                        .id(pending.id)
+                    }
+                    if model.replyPending {
+                        TypingIndicatorBubble(accent: accent)
+                            .id(Self.typingIndicatorID)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
                     }
                     // One view for both states rather than an if/else: a lazy
                     // stack caches its children by identity, and swapping two
                     // different views in and out at the same spot left the old
                     // row on screen with its props frozen.
-                    if let state = feedbackState {
-                        FeedbackRow(state: state, accent: accent) { seq, helpful in
-                            Task { await model.rate(seq: seq, helpful: helpful) }
+                    if let state = handoffPromptState {
+                        HandoffPromptRow(state: state) { seq in
+                            Task { await model.requestHuman(seq: seq) }
                         }
+                        .id(Self.handoffRowID)
                     }
                     if showEmailBanner {
                         EmailCaptureBanner(
@@ -98,7 +125,10 @@ struct ConversationDetailView: View {
                             .padding(.trailing, 24)
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 20)
+                .animation(.easeOut(duration: 0.2), value: model.replyPending)
             }
             .background(
                 Theme.page
@@ -110,21 +140,34 @@ struct ConversationDetailView: View {
             .onChange(of: model.parts.count) { _ in
                 scrollToBottom(proxy, animated: true)
             }
-
+            .onChange(of: model.pendingMessages.count) { _ in
+                scrollToBottom(proxy, animated: true)
+            }
+            .onChange(of: model.replyPending) { pending in
+                if pending { scrollToBottom(proxy, animated: true) }
+            }
+            .onChange(of: replyFocused) { focused in
+                if focused {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        scrollToBottom(proxy, animated: true)
+                    }
+                }
+            }
             .onAppear { scrollToBottom(proxy, animated: false) }
         }
     }
 
     private static let emailBannerID = "feddy-email-ask"
+    private static let typingIndicatorID = "feddy-typing-indicator"
+    private static let handoffRowID = "feddy-handoff-row"
 
-    // The thank-you belongs to the message it answered: it stays where the
-    // buttons were and goes with the next message, whoever sends it.
-    private var feedbackState: FeedbackRow.State? {
-        if let target = model.feedbackTarget {
-            return .ask(seq: target.seq, disabled: model.isRating)
+    private var handoffPromptState: HandoffPromptRow.State? {
+        if let target = model.handoffPromptTarget {
+            return .offer(seq: target.seq, disabled: model.isRequestingHuman)
         }
-        if let thanks = model.thanksSeq, thanks == model.parts.last?.seq {
-            return .thanks
+        if let seq = model.handedOffSeq,
+           seq == model.parts.last?.seq || model.parts.last(where: { $0.isFromBot })?.seq == seq {
+            return .handedOff
         }
         return nil
     }
@@ -133,6 +176,12 @@ struct ConversationDetailView: View {
         let scroll = {
             if showEmailBanner {
                 proxy.scrollTo(Self.emailBannerID, anchor: .bottom)
+            } else if model.replyPending {
+                proxy.scrollTo(Self.typingIndicatorID, anchor: .bottom)
+            } else if handoffPromptState != nil {
+                proxy.scrollTo(Self.handoffRowID, anchor: .bottom)
+            } else if let pending = model.pendingMessages.last {
+                proxy.scrollTo(pending.id, anchor: .bottom)
             } else if let last = model.parts.last {
                 proxy.scrollTo(last.seq, anchor: .bottom)
             }
@@ -147,21 +196,15 @@ struct ConversationDetailView: View {
     private var bottomBar: some View {
         VStack(spacing: 0) {
             if model.status == "closed" {
-                Text(model.resolvedByUser ? Strings.resolvedNotice : Strings.closedNotice)
+                Text(Strings.closedNotice)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
             }
-            if let error = model.sendError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .padding(.top, 6)
-            }
             if FeddyCore.shared.attachmentsEnabled {
-                AttachmentArea(model: tray, disabled: model.isSending)
+                AttachmentArea(model: tray, disabled: false)
                     .padding(.horizontal, 12)
                     .padding(.top, 8)
             }
@@ -177,7 +220,7 @@ struct ConversationDetailView: View {
     }
 
     private var canSend: Bool {
-        !model.isSending && !draft.trimmingCharacters(in: .whitespaces).isEmpty
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var composer: some View {
@@ -192,17 +235,11 @@ struct ConversationDetailView: View {
                 // centred on one line and pins to the last line as it grows.
                 .padding(.vertical, 2)
             Button(action: send) {
-                ZStack {
-                    if model.isSending {
-                        ProgressView()
-                    } else {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 34))
-                            .foregroundStyle(canSend ? accent : Color(.tertiaryLabel))
-                    }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(canSend ? accent : Color(.tertiaryLabel))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .disabled(!canSend)
             .accessibilityLabel(Strings.send)
@@ -231,12 +268,146 @@ struct ConversationDetailView: View {
 
     private func send() {
         let text = draft
-        Task {
-            // Clearing unconditionally would swallow anything typed while the
-            // request was in flight; a failure leaves the draft alone so the
-            // message is never lost.
-            if await model.send(text, tray: tray), draft == text {
-                draft = ""
+        if model.enqueueSend(text, tray: tray) {
+            draft = ""
+        }
+    }
+}
+
+/// Optimistic outgoing bubble rendered the instant the user taps Send.
+private struct PendingMessageBubble: View {
+    let message: PendingMessage
+    let onRetry: () -> Void
+
+    private var isFailed: Bool {
+        if case .failed = message.state { return true }
+        return false
+    }
+
+    private var errorText: String? {
+        if case let .failed(reason) = message.state { return reason }
+        return nil
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(alignment: .center, spacing: 6) {
+                if isFailed {
+                    Button(action: onRetry) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Color(.systemRed))
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Strings.retry)
+                }
+                Text(message.body)
+                    .font(.subheadline)
+                    .environment(\.layoutDirection, message.body.writingDirection)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Theme.ownBubble)
+                    .foregroundStyle(Color.primary)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .opacity(message.state == .sending ? 0.8 : 1)
+            }
+            if !message.localImages.isEmpty {
+                PendingAttachmentRow(
+                    images: message.localImages,
+                    isSending: message.state == .sending
+                )
+            }
+            if let errorText {
+                HStack(spacing: 8) {
+                    Text(errorText)
+                        .font(.caption2)
+                        .foregroundStyle(Color(.systemRed))
+                    Button(Strings.retry, action: onRetry)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color(.systemRed))
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.leading, 48)
+    }
+}
+
+private struct PendingAttachmentRow: View {
+    let images: [AttachmentTrayModel.Item]
+    let isSending: Bool
+
+    private let tile: CGFloat = 84
+    private let spacing: CGFloat = 6
+
+    var body: some View {
+        HStack(spacing: spacing) {
+            ForEach(images) { item in
+                item.image
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: tile, height: tile)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        if isSending {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.black.opacity(0.28))
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.white)
+                        }
+                    }
+            }
+        }
+    }
+}
+
+/// Natural three-dot typing bubble shown while a reply is on its way.
+/// Uses system fills and subtle motion — never displays mechanical status copy.
+private struct TypingIndicatorBubble: View {
+    let accent: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .top, spacing: ThreadAvatar.spacing) {
+            SupportAvatar(
+                avatarUrl: nil,
+                isBot: true,
+                name: FeddyCore.shared.config?.brand.name ?? "?",
+                accent: accent
+            )
+            Group {
+                if reduceMotion {
+                    dots(phase: 0, animate: false)
+                } else {
+                    TimelineView(.periodic(from: .now, by: 0.12)) { context in
+                        let t = context.date.timeIntervalSinceReferenceDate
+                        dots(phase: t * 4.2, animate: true)
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.trailing, 48)
+        .accessibilityHidden(true)
+    }
+
+    private func dots(phase: Double, animate: Bool) -> some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3, id: \.self) { index in
+                let wave = animate ? (sin(phase - Double(index) * 0.85) + 1) * 0.5 : 0.6
+                Circle()
+                    .fill(Color(.secondaryLabel))
+                    .frame(width: 7, height: 7)
+                    .opacity(0.35 + 0.65 * wave)
+                    .offset(y: animate ? CGFloat(-2.5 * wave) : 0)
             }
         }
     }
@@ -414,6 +585,7 @@ private struct MessageBubble: View {
     let part: Part
     let accent: Color
     let startsRun: Bool
+    let isFirstAutomatedReply: Bool
 
     private var authorLabel: String? {
         guard !part.isFromContact, startsRun else { return nil }
@@ -451,10 +623,16 @@ private struct MessageBubble: View {
                 )
                 .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
             }
-            Text(Self.timeFormatter.string(from: part.createdAt))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
+            HStack(spacing: 4) {
+                Text(Self.timeFormatter.string(from: part.createdAt))
+                if isFirstAutomatedReply {
+                    Text("·")
+                    Text(Strings.automatedNotice)
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
         }
         .frame(
             maxWidth: .infinity,
@@ -466,30 +644,15 @@ private struct MessageBubble: View {
     @ViewBuilder
     private var avatar: some View {
         if startsRun {
-            if let urlString = part.authorAvatarUrl, let url = URL(string: urlString) {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    initialsCircle
-                }
-                .frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
-                .clipShape(Circle())
-            } else {
-                initialsCircle
-            }
+            SupportAvatar(
+                avatarUrl: part.authorAvatarUrl,
+                isBot: part.isFromBot,
+                name: part.authorName ?? FeddyCore.shared.config?.brand.name ?? "?",
+                accent: accent
+            )
         } else {
             Color.clear.frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
         }
-    }
-
-    // A bot with no picture gets a spark, not an initial: an automatic
-    // answer must never read as a person called "A".
-    private var initialsCircle: some View {
-        BotOrInitialCircle(
-            isBot: part.isFromBot,
-            name: part.authorName ?? FeddyCore.shared.config?.brand.name ?? "?",
-            accent: accent
-        )
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -502,68 +665,79 @@ private struct MessageBubble: View {
     }()
 }
 
-private struct BotOrInitialCircle: View {
+/// Unified support avatar: explicit avatar URL first, brand logo for automated
+/// replies when configured, falling back to an initial circle in the brand
+/// colour. Never renders a robot or sparkle badge.
+private struct SupportAvatar: View {
+    let avatarUrl: String?
     let isBot: Bool
     let name: String
     let accent: Color
 
+    private var resolvedUrl: String? {
+        if let avatarUrl, !avatarUrl.isEmpty { return avatarUrl }
+        if isBot, let logo = FeddyCore.shared.config?.brand.logoUrl, !logo.isEmpty {
+            return logo
+        }
+        return nil
+    }
+
     var body: some View {
+        CachedRemoteImage(urlString: resolvedUrl) {
+            initialCircle
+        }
+        .frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
+        .clipShape(Circle())
+    }
+
+    private var initialCircle: some View {
         Circle()
             .fill(accent)
-            .frame(width: ThreadAvatar.size, height: ThreadAvatar.size)
             .overlay(
-                Group {
-                    if isBot {
-                        Image(systemName: "sparkles")
-                    } else {
-                        Text(String(name.prefix(1)).uppercased())
-                    }
-                }
-                .font(.system(size: ThreadAvatar.size * 0.45, weight: .semibold))
-                .foregroundStyle(Theme.onAccent(FeddyCore.shared.config))
+                Text(String(name.prefix(1)).uppercased())
+                    .font(.system(size: ThreadAvatar.size * 0.45, weight: .semibold))
+                    .foregroundStyle(Theme.onAccent(FeddyCore.shared.config))
             )
     }
 }
 
-/// "Was this helpful?" under the latest auto-reply, then a thank-you once
-/// answered. The row goes away as soon as a person on the team replies.
-private struct FeedbackRow: View {
+/// Subtle escape hatch below the latest automated reply so users are never
+/// trapped with an automated answer when they need a person.
+private struct HandoffPromptRow: View {
     enum State: Equatable {
-        case ask(seq: Int, disabled: Bool)
-        case thanks
+        case offer(seq: Int, disabled: Bool)
+        case handedOff
     }
 
     let state: State
-    let accent: Color
-    let onAnswer: (Int, Bool) -> Void
+    let onRequestHuman: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        Group {
             switch state {
-            case let .ask(seq, _):
-                Text(Strings.feedbackPrompt)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Button(Strings.feedbackYes) { onAnswer(seq, true) }
-                Button(Strings.feedbackNo) { onAnswer(seq, false) }
-            case .thanks:
-                Text(Strings.feedbackThanks)
+            case let .offer(seq, disabled):
+                Button {
+                    onRequestHuman(seq)
+                } label: {
+                    Text(Strings.talkToHuman)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Theme.surface)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(disabled)
+            case .handedOff:
+                Text(Strings.handedOffNotice)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
-        .buttonStyle(.bordered)
-        .tint(accent)
-        .controlSize(.small)
-        .disabled(isDisabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, ThreadAvatar.inset)
         .padding(.trailing, 48)
-    }
-
-    private var isDisabled: Bool {
-        if case let .ask(_, disabled) = state { return disabled }
-        return false
     }
 }
 

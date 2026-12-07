@@ -26,11 +26,11 @@
 "category.billing" = "Pagamenti";
 "category.other" = "Altro";
 "topic_choose" = "Scegli un argomento";
-"feedback_prompt" = "Ti è stato utile?";
-"feedback_yes" = "Sì";
-"feedback_no" = "No";
-"feedback_thanks" = "Grazie per avercelo detto.";
-"resolved_notice" = "Felici di esserti stati d'aiuto: questa conversazione ora è chiusa. Rispondi entro 7 giorni per continuarla; dopo, ne inizierà una nuova.";
+"automated_notice" = "Automatico · Il team può intervenire";
+"talk_to_human" = "Non ha risolto? Parla con una persona";
+"handed_off_notice" = "Passato al nostro team — risponderemo presto.";
+"retry" = "Riprova";
+"send_failed" = "Invio non riuscito";
 "attach" = "Allega immagine";
 "attach_type_error" = "Puoi allegare solo immagini.";
 "attach_size_error" = "L'immagine è troppo grande (massimo 10 MB).";

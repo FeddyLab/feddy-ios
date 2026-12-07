@@ -52,11 +52,11 @@ enum Strings {
     static var emailAdd: String { localized("email_add") }
     static var emailInvalid: String { localized("email_invalid") }
     static var closedNotice: String { localized("closed_notice") }
-    static var resolvedNotice: String { localized("resolved_notice") }
-    static var feedbackPrompt: String { localized("feedback_prompt") }
-    static var feedbackYes: String { localized("feedback_yes") }
-    static var feedbackNo: String { localized("feedback_no") }
-    static var feedbackThanks: String { localized("feedback_thanks") }
+    static var automatedNotice: String { localized("automated_notice") }
+    static var talkToHuman: String { localized("talk_to_human") }
+    static var handedOffNotice: String { localized("handed_off_notice") }
+    static var retry: String { localized("retry") }
+    static var sendFailed: String { localized("send_failed") }
     static var statusClosed: String { localized("status_closed") }
     static var newReply: String { localized("new_reply") }
     /// "%@ replied": the popup's title, %@ being who replied.

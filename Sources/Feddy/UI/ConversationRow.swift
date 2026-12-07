@@ -74,20 +74,12 @@ struct BrandMark: View {
     private var config: FeddyConfig? { FeddyCore.shared.config }
 
     var body: some View {
-        Group {
-            if let logo = config?.brand.logoUrl, let url = URL(string: logo) {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Theme.surface
-                }
-            } else {
-                ZStack {
-                    Theme.accent(config)
-                    Text(initial)
-                        .font(.system(size: size * 0.45, weight: .semibold))
-                        .foregroundStyle(Theme.onAccent(config))
-                }
+        CachedRemoteImage(urlString: config?.brand.logoUrl) {
+            ZStack {
+                Theme.accent(config)
+                Text(initial)
+                    .font(.system(size: size * 0.45, weight: .semibold))
+                    .foregroundStyle(Theme.onAccent(config))
             }
         }
         .frame(width: size, height: size)

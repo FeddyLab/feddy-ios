@@ -4,7 +4,7 @@ import SwiftUI
 /// Compose form (body + optional category), followed by the post-submit
 /// optional email ask. Email is never a required field before submitting.
 struct NewConversationView: View {
-    let onOpenConversation: (String) -> Void
+    let onOpenConversation: (String, Bool) -> Void
 
     @StateObject private var model = ComposeModel()
     @StateObject private var tray = AttachmentTrayModel()
@@ -30,7 +30,7 @@ struct NewConversationView: View {
     var body: some View {
         NavigationView {
             Group {
-                if let conversationId = model.createdConversationId {
+                if let created = model.createdConversation {
                     // Someone who declined the ask once is not asked again
                     // on the next submit — without the dismissed check this
                     // screen reappeared after every message they sent. A
@@ -38,10 +38,12 @@ struct NewConversationView: View {
                     if !FeddyCore.shared.emailCaptureEnabled
                         || FeddyCore.shared.emailKnown
                         || FeddyCore.shared.emailAskDismissed {
-                        Color.clear.onAppear { onOpenConversation(conversationId) }
+                        Color.clear.onAppear {
+                            onOpenConversation(created.id, created.isReplyPending)
+                        }
                     } else {
                         SubmittedView(accent: accent) {
-                            onOpenConversation(conversationId)
+                            onOpenConversation(created.id, created.isReplyPending)
                         }
                     }
                 } else {
@@ -108,6 +110,13 @@ struct NewConversationView: View {
                 .onTapGesture { editorFocused = false }
         )
         .safeAreaInset(edge: .bottom, spacing: 0) { sendBar }
+        .task {
+            // Delay focus briefly so the sheet presentation finishes cleanly
+            // while keeping the topic chips visible above the editor.
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled, model.createdConversation == nil else { return }
+            editorFocused = true
+        }
     }
 
     /// One tap, always one line: a dropdown that wrapped onto two lines

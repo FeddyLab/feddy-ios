@@ -26,11 +26,11 @@
 "category.billing" = "帳單";
 "category.other" = "其他";
 "topic_choose" = "選擇一個分類";
-"feedback_prompt" = "這個回答有幫助嗎？";
-"feedback_yes" = "有幫助";
-"feedback_no" = "沒幫助";
-"feedback_thanks" = "感謝你的回饋。";
-"resolved_notice" = "很高興幫到你——本對話已結束。7 天內回覆可以繼續，超過後將另開新對話。";
+"automated_notice" = "自動回覆 · 隨時可轉人工";
+"talk_to_human" = "沒解決？聯絡人工客服";
+"handed_off_notice" = "已轉交客服，我們會盡快回覆。";
+"retry" = "重試";
+"send_failed" = "傳送失敗";
 "attach" = "新增圖片";
 "attach_type_error" = "只能新增圖片。";
 "attach_size_error" = "圖片太大了（最大 10 MB）。";
