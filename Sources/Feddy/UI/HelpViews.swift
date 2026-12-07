@@ -58,47 +58,45 @@ enum HelpEntry: Identifiable, Hashable {
     }
 }
 
-/// One row inside the grouped Common questions card or Help Center list.
+/// One row inside the native grouped Common questions section or Help Center list.
 struct HelpEntryRow: View {
     let entry: HelpEntry
+    /// Native `NavigationLink` rows inside a `List` draw the system disclosure
+    /// indicator automatically; `Button` rows for local host actions opt in here.
+    var showsChevron: Bool = false
 
     var body: some View {
         HStack(spacing: 12) {
             if case let .local(article) = entry, let symbol = article.systemImage, !symbol.isEmpty {
                 Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .regular))
+                    .font(.body)
                     .foregroundStyle(.secondary)
-                    .frame(width: 22, alignment: .center)
+                    .frame(width: 24, alignment: .center)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.body)
                     .foregroundStyle(Color.primary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .environment(\.layoutDirection, entry.title.writingDirection)
                 if case let .local(article) = entry, let subtitle = article.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .environment(\.layoutDirection, subtitle.writingDirection)
                 }
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color(.tertiaryLabel))
-                .flipsForRightToLeftLayoutDirection(true)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(.tertiaryLabel))
+                    .flipsForRightToLeftLayoutDirection(true)
+            }
         }
         .contentShape(Rectangle())
-    }
-
-    var dividerLeadingInset: CGFloat {
-        if case let .local(article) = entry, let symbol = article.systemImage, !symbol.isEmpty {
-            return 50
-        }
-        return 16
     }
 }
 
@@ -119,9 +117,9 @@ struct HelpCenterListView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if filtered.isEmpty {
+        List {
+            if filtered.isEmpty {
+                Section {
                     VStack(spacing: 12) {
                         Text(Strings.noHelpMatches)
                             .font(.subheadline)
@@ -132,28 +130,17 @@ struct HelpCenterListView: View {
                             .foregroundStyle(accent)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 36)
-                    .padding(.horizontal, 20)
-                    .background(Theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(filtered) { entry in
-                            rowView(for: entry)
-                            if entry.id != filtered.last?.id {
-                                Divider().padding(.leading, HelpEntryRow(entry: entry).dividerLeadingInset)
-                            }
-                        }
+                    .padding(.vertical, 24)
+                }
+            } else {
+                Section {
+                    ForEach(filtered) { entry in
+                        rowView(for: entry)
                     }
-                    .background(Theme.ownBubble)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 32)
         }
-        .background(Theme.page)
+        .listStyle(.insetGrouped)
         .navigationTitle(Strings.helpCenter)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(
@@ -170,20 +157,15 @@ struct HelpCenterListView: View {
             Button {
                 Feddy.triggerLocalAction(article.actionKey)
             } label: {
-                HelpEntryRow(entry: entry)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
+                HelpEntryRow(entry: entry, showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
         case let .cloud(item):
             NavigationLink {
                 HelpArticleDetailView(article: item, onNewMessage: onNewMessage)
             } label: {
                 HelpEntryRow(entry: entry)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
             }
-            .buttonStyle(.plain)
         }
     }
 }

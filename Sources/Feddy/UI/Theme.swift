@@ -7,11 +7,12 @@ enum Theme {
     /// tint rather than imposing one of its own.
     static let fallbackAccent = Color.accentColor
 
-    /// Messages-style ladder: a plain page with raised surfaces on top.
-    /// The grouped ladder washes the whole screen in (242, 242, 247),
-    /// which reads as a purple tint at full-screen size — one more reason
-    /// the surfaces above are fills rather than greys.
+    /// Plain page background used by chat threads, compose, and article detail.
     static let page = Color(.systemBackground)
+
+    /// Native grouped canvas paired with `.listStyle(.insetGrouped)` on the
+    /// home screen and Help Center list.
+    static let groupedPage = Color(.systemGroupedBackground)
 
     /// Raised surfaces: inputs, chips, and the teammate's bubbles. Apple
     /// documents this fill for exactly these shapes ("input fields, search

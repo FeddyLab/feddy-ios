@@ -81,7 +81,7 @@ struct FeddyRootView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
                 .padding(.bottom, 12)
-                .background(Theme.page)
+                .background(Theme.groupedPage)
         }
     }
 

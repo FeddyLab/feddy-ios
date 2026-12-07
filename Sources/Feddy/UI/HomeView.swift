@@ -32,6 +32,9 @@ struct HomeView: View {
     /// Cap featured help rows on the home screen so messaging stays prominent.
     static let featuredHelpLimit = 5
 
+    @State private var showAllHelp = false
+    @State private var showAllConversations = false
+
     private var config: FeddyConfig? { FeddyCore.shared.config }
     private var accent: Color { Theme.accent(config) }
 
@@ -40,28 +43,45 @@ struct HomeView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                ForEach(HomeSection.order(hasUnreadMessages: hasUnreadMessages), id: \.self) { section in
-                    switch section {
-                    case .greeting:
-                        greeting
-                    case .newMessage:
-                        newMessageCard
-                    case .featuredHelp:
-                        featuredHelp
-                    case .recentConversations:
-                        recentConversations
-                    }
+        List {
+            ForEach(HomeSection.order(hasUnreadMessages: hasUnreadMessages), id: \.self) { section in
+                switch section {
+                case .greeting:
+                    greetingSection
+                case .newMessage:
+                    newMessageSection
+                case .featuredHelp:
+                    featuredHelpSection
+                case .recentConversations:
+                    recentConversationsSection
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 32)
         }
+        .listStyle(.insetGrouped)
+        .homeSectionSpacing()
         .bounceOnlyWhenScrollable()
-        .background(Theme.page)
-        .background(offListLink)
+        .background(hiddenNavigationLinks)
+    }
+
+    private var hiddenNavigationLinks: some View {
+        VStack(spacing: 0) {
+            offListLink
+            NavigationLink(isActive: $showAllHelp) {
+                HelpCenterListView(
+                    localArticles: Feddy.localArticles,
+                    cloudItems: faqModel.items,
+                    onNewMessage: onNewMessage
+                )
+            } label: {
+                EmptyView()
+            }
+            NavigationLink(isActive: $showAllConversations) {
+                ConversationListView(model: model)
+            } label: {
+                EmptyView()
+            }
+        }
+        .hidden()
     }
 
     /// Opens a thread the recent rows do not show. Arriving from the reply
@@ -84,68 +104,75 @@ struct HomeView: View {
             } label: {
                 EmptyView()
             }
-            .hidden()
         }
     }
 
     /// The mark and the name say who you are writing to; the question is
-    /// the headline. Nothing here is grey: it is the first thing read.
-    private var greeting: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 12) {
-                BrandMark(size: 44)
-                if let name = config?.brand.name {
-                    Text(name)
-                        .font(.headline)
-                        .lineLimit(1)
-                }
-            }
-            Text(Strings.homeGreeting)
-                .font(.largeTitle.weight(.bold))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// The one action on the screen, so it carries the brand colour; the
-    /// reply time rides along underneath instead of on a line of its own.
-    private var newMessageCard: some View {
-        let cardFill = Theme.primaryCardFill(config)
-        let cardForeground = Theme.primaryCardForeground(config)
-        return Button(action: onNewMessage) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Strings.sendUsAMessage)
-                        .font(.body.weight(.semibold))
-                    if let sla = config?.replySlaText, !sla.isEmpty {
-                        Text(sla)
-                            .font(.subheadline)
-                            .opacity(0.85)
+    /// the headline. Placed in a section header rather than a list cell so
+    /// the system's grouped cell corner mask never clips the leading mark.
+    private var greetingSection: some View {
+        Section {
+            EmptyView()
+        } header: {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    BrandMark(size: 44)
+                    if let name = config?.brand.name {
+                        Text(name)
+                            .font(.headline)
+                            .foregroundStyle(Color(.label))
+                            .lineLimit(1)
                     }
                 }
-                Spacer(minLength: 8)
-                Image(systemName: "paperplane.fill")
-                    .font(.body.weight(.semibold))
+                Text(Strings.homeGreeting)
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(Color(.label))
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(cardForeground)
-            .multilineTextAlignment(.leading)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .background(cardFill)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .textCase(nil)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
         }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityElement(children: .combine)
     }
 
-    /// Featured local guides and cloud FAQ entries, rendered in the same
-    /// grouped fill surface as recent conversations. Absent when neither local
-    /// nor cloud items exist.
+    /// The one primary action on the screen, inheriting the native grouped
+    /// card geometry and corner radius directly from the system `List`.
+    private var newMessageSection: some View {
+        let cardFill = Theme.primaryCardFill(config)
+        let cardForeground = Theme.primaryCardForeground(config)
+        return Section {
+            Button(action: onNewMessage) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Strings.sendUsAMessage)
+                            .font(.body.weight(.semibold))
+                        if let sla = config?.replySlaText, !sla.isEmpty {
+                            Text(sla)
+                                .font(.subheadline)
+                                .opacity(0.85)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "paperplane.fill")
+                        .font(.body.weight(.semibold))
+                }
+                .foregroundStyle(cardForeground)
+                .multilineTextAlignment(.leading)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .listRowBackground(cardFill)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// Featured local guides and cloud FAQ entries, rendered as a native
+    /// inset-grouped `Section`. Absent when neither local nor cloud items exist.
     @ViewBuilder
-    private var featuredHelp: some View {
+    private var featuredHelpSection: some View {
         let local = Feddy.localArticles
         let result = HelpEntry.featuredEntries(
             local: local,
@@ -153,37 +180,27 @@ struct HomeView: View {
             limit: Self.featuredHelpLimit
         )
         if !result.entries.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            Section {
+                ForEach(result.entries) { entry in
+                    featuredRow(for: entry)
+                }
+            } header: {
                 HStack(alignment: .firstTextBaseline) {
                     Text(Strings.commonQuestions)
-                        .font(.headline)
+                        .foregroundStyle(.primary)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     if result.hasMore {
-                        NavigationLink {
-                            HelpCenterListView(
-                                localArticles: local,
-                                cloudItems: faqModel.items,
-                                onNewMessage: onNewMessage
-                            )
-                        } label: {
-                            Text(Strings.seeAll)
-                                .font(.subheadline)
-                                .foregroundStyle(accent)
+                        Button(Strings.seeAll) {
+                            showAllHelp = true
                         }
+                        .font(.subheadline.weight(.regular))
+                        .foregroundStyle(accent)
                     }
                 }
-                VStack(spacing: 0) {
-                    ForEach(result.entries) { entry in
-                        featuredRow(for: entry)
-                        if entry.id != result.entries.last?.id {
-                            Divider().padding(.leading, HelpEntryRow(entry: entry).dividerLeadingInset)
-                        }
-                    }
-                }
-                .background(Theme.ownBubble)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .textCase(nil)
             }
+            .headerProminence(.increased)
         }
     }
 
@@ -194,85 +211,72 @@ struct HomeView: View {
             Button {
                 Feddy.triggerLocalAction(article.actionKey)
             } label: {
-                HelpEntryRow(entry: entry)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
+                HelpEntryRow(entry: entry, showsChevron: true)
             }
-            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
         case let .cloud(item):
             NavigationLink {
                 HelpArticleDetailView(article: item, onNewMessage: onNewMessage)
             } label: {
                 HelpEntryRow(entry: entry)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
             }
-            .buttonStyle(.plain)
         }
     }
 
     /// Absent until there is something to show: no empty-state block, the
     /// new-message card above already says what to do.
     @ViewBuilder
-    private var recentConversations: some View {
+    private var recentConversationsSection: some View {
         if model.isLoading {
-            ProgressView()
-                .frame(maxWidth: .infinity)
+            Section {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            }
         } else if !model.conversations.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            Section {
+                let recent = Array(model.conversations.prefix(Self.recentLimit))
+                ForEach(recent) { conversation in
+                    NavigationLink(tag: conversation.id, selection: $selectedConversationId) {
+                        ConversationDetailView(
+                            conversationId: conversation.id,
+                            initialReplyPending: replyPendingConversationId == conversation.id
+                        )
+                    } label: {
+                        ConversationRow(conversation: conversation, accent: accent)
+                    }
+                }
+            } header: {
                 HStack(alignment: .firstTextBaseline) {
                     Text(Strings.yourMessages)
-                        .font(.headline)
+                        .foregroundStyle(.primary)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     if model.conversations.count > Self.recentLimit {
-                        NavigationLink {
-                            ConversationListView(model: model)
-                        } label: {
-                            Text(Strings.seeAll)
-                                .font(.subheadline)
-                                .foregroundStyle(accent)
+                        Button(Strings.seeAll) {
+                            showAllConversations = true
                         }
+                        .font(.subheadline.weight(.regular))
+                        .foregroundStyle(accent)
                     }
                 }
-                VStack(spacing: 0) {
-                    let recent = Array(model.conversations.prefix(Self.recentLimit))
-                    ForEach(recent) { conversation in
-                        NavigationLink(tag: conversation.id, selection: $selectedConversationId) {
-                            ConversationDetailView(
-                                conversationId: conversation.id,
-                                initialReplyPending: replyPendingConversationId == conversation.id
-                            )
-                        } label: {
-                            ConversationRow(conversation: conversation, accent: accent)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
-                        if conversation.id != recent.last?.id {
-                            Divider().padding(.leading, 64)
-                        }
-                    }
-                }
-                .background(Theme.ownBubble)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .textCase(nil)
             }
+            .headerProminence(.increased)
         } else if model.loadFailed {
-            HStack(spacing: 12) {
-                Text(Strings.errorGeneric)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                Button(Strings.retry) {
-                    Task { await model.load() }
+            Section {
+                HStack(spacing: 12) {
+                    Text(Strings.errorGeneric)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button(Strings.retry) {
+                        Task { await model.load() }
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(accent)
                 }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(accent)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }
@@ -307,6 +311,17 @@ struct ConversationListView: View {
 }
 
 private extension View {
+    /// Tightens inter-section gaps slightly on iOS 17+ so greeting, CTA,
+    /// Common questions, and Your messages sit comfortably on one screen.
+    @ViewBuilder
+    func homeSectionSpacing() -> some View {
+        if #available(iOS 17.0, *) {
+            listSectionSpacing(20)
+        } else {
+            self
+        }
+    }
+
     /// The home screen fits on one screen almost always; it scrolls only
     /// for large text or a small phone, and should not rubber-band as a
     /// whole otherwise. iOS 15 has no way to say so and keeps the bounce.
@@ -317,15 +332,6 @@ private extension View {
         } else {
             self
         }
-    }
-}
-
-/// A filled card dims a little under the finger, the way system rows do.
-private struct PressableCardStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 #endif
