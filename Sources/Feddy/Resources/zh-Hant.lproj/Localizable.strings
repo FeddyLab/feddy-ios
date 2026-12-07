@@ -26,9 +26,6 @@
 "category.billing" = "帳單";
 "category.other" = "其他";
 "topic_choose" = "選擇一個分類";
-"automated_notice" = "自動回覆 · 隨時可轉人工";
-"talk_to_human" = "沒解決？聯絡人工客服";
-"handed_off_notice" = "已轉交客服，我們會盡快回覆。";
 "retry" = "重試";
 "send_failed" = "傳送失敗";
 "attach" = "新增圖片";

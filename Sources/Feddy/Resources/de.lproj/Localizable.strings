@@ -26,9 +26,6 @@
 "category.billing" = "Abrechnung";
 "category.other" = "Sonstiges";
 "topic_choose" = "Thema wählen";
-"automated_notice" = "Automatisch · Team kann übernehmen";
-"talk_to_human" = "Nicht gelöst? Mit jemandem sprechen";
-"handed_off_notice" = "An unser Team weitergeleitet – wir melden uns bald.";
 "retry" = "Erneut versuchen";
 "send_failed" = "Nicht gesendet";
 "attach" = "Bild anhängen";

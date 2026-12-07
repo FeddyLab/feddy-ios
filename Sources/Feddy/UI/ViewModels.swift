@@ -94,9 +94,6 @@ final class ConversationDetailModel: ObservableObject {
     /// True while the server is preparing an automated reply; drives the
     /// typing indicator bubble and switches polling to 1.5s.
     @Published var replyPending: Bool
-    @Published var isRequestingHuman = false
-    /// Seq of the auto-reply the user just escalated to a person.
-    @Published var handedOffSeq: Int?
 
     private var reportedSeq = 0
     private var deliveryTask: Task<Void, Never>?
@@ -114,45 +111,6 @@ final class ConversationDetailModel: ObservableObject {
     /// The email ask follows a person's reply, not an automated one: an
     /// automated answer gives no reason to expect mail worth being notified about.
     var hasTeammateReply: Bool { parts.contains { $0.authorType == "teammate" } }
-
-    /// The latest automated reply that has not been escalated yet, while the
-    /// thread is still open and no human teammate has replied after it.
-    var handoffPromptTarget: Part? {
-        guard status != "closed" else { return nil }
-        guard let bot = parts.last(where: { $0.isFromBot }), bot.botFeedback == nil else {
-            return nil
-        }
-        if parts.contains(where: { $0.seq > bot.seq && $0.authorType == "teammate" }) {
-            return nil
-        }
-        return bot
-    }
-
-    func requestHuman(seq: Int) async {
-        guard let client = FeddyCore.shared.client, !isRequestingHuman else { return }
-        isRequestingHuman = true
-        defer { isRequestingHuman = false }
-        do {
-            let result = try await client.sendBotFeedback(
-                conversationId: conversationId, seq: seq, helpful: false
-            )
-            if let index = parts.firstIndex(where: { $0.seq == seq }) {
-                parts[index].botFeedback = "not_helpful"
-            }
-            handedOffSeq = seq
-            replyPending = false
-            if result.status == "closed" {
-                status = "closed"
-            }
-            // Pull the immediate reassurance message written server-side.
-            await pollOnce()
-        } catch {
-            if let index = parts.firstIndex(where: { $0.seq == seq }) {
-                parts[index].botFeedback = "not_helpful"
-            }
-            handedOffSeq = seq
-        }
-    }
 
     func loadInitial() async {
         guard let client = FeddyCore.shared.client else { return }

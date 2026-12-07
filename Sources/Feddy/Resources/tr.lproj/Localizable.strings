@@ -26,9 +26,6 @@
 "category.billing" = "Ödeme";
 "category.other" = "Diğer";
 "topic_choose" = "Bir konu seçin";
-"automated_notice" = "Otomatik · Ekip devreye girebilir";
-"talk_to_human" = "Çözülmedi mi? Bir kişiyle görüş";
-"handed_off_notice" = "Ekibimize iletildi — en kısa sürede yanıtlayacağız.";
 "retry" = "Tekrar dene";
 "send_failed" = "Gönderilemedi";
 "attach" = "Görsel ekle";

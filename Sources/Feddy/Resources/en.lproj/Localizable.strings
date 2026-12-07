@@ -26,9 +26,6 @@
 "category.billing" = "Billing";
 "category.other" = "Other";
 "topic_choose" = "Choose a topic";
-"automated_notice" = "Automated · Team can step in";
-"talk_to_human" = "Didn't solve it? Talk to a person";
-"handed_off_notice" = "Passed to our team — we'll reply soon.";
 "retry" = "Retry";
 "send_failed" = "Not delivered";
 "attach" = "Attach image";

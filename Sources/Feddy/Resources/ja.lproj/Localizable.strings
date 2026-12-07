@@ -26,9 +26,6 @@
 "category.billing" = "請求";
 "category.other" = "その他";
 "topic_choose" = "種類を選択";
-"automated_notice" = "自動返信 · 担当者へ引継ぎ可";
-"talk_to_human" = "解決しませんでしたか？担当者に相談";
-"handed_off_notice" = "担当者に引き継ぎました。まもなく返信します。";
 "retry" = "再試行";
 "send_failed" = "送信できませんでした";
 "attach" = "画像を添付";

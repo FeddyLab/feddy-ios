@@ -26,9 +26,6 @@
 "category.billing" = "账单";
 "category.other" = "其他";
 "topic_choose" = "选择一个分类";
-"automated_notice" = "自动回复 · 随时可转人工";
-"talk_to_human" = "没解决？联系人工客服";
-"handed_off_notice" = "已转交客服，我们会尽快回复。";
 "retry" = "重试";
 "send_failed" = "发送失败";
 "attach" = "添加图片";

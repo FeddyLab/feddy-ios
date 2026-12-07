@@ -26,9 +26,6 @@
 "category.billing" = "Pembayaran";
 "category.other" = "Lainnya";
 "topic_choose" = "Pilih topik";
-"automated_notice" = "Otomatis · Tim dapat membantu";
-"talk_to_human" = "Belum selesai? Hubungi tim kami";
-"handed_off_notice" = "Diteruskan ke tim kami — kami akan segera membalas.";
 "retry" = "Coba lagi";
 "send_failed" = "Gagal dikirim";
 "attach" = "Lampirkan gambar";

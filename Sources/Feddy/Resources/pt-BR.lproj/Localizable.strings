@@ -26,9 +26,6 @@
 "category.billing" = "Cobrança";
 "category.other" = "Outro";
 "topic_choose" = "Escolha um assunto";
-"automated_notice" = "Automático · A equipe pode ajudar";
-"talk_to_human" = "Não resolveu? Falar com uma pessoa";
-"handed_off_notice" = "Encaminhado para nossa equipe — responderemos em breve.";
 "retry" = "Tentar novamente";
 "send_failed" = "Falha no envio";
 "attach" = "Anexar imagem";

@@ -59,9 +59,6 @@ enum Strings {
     static var emailAdd: String { localized("email_add") }
     static var emailInvalid: String { localized("email_invalid") }
     static var closedNotice: String { localized("closed_notice") }
-    static var automatedNotice: String { localized("automated_notice") }
-    static var talkToHuman: String { localized("talk_to_human") }
-    static var handedOffNotice: String { localized("handed_off_notice") }
     static var retry: String { localized("retry") }
     static var sendFailed: String { localized("send_failed") }
     static var statusClosed: String { localized("status_closed") }

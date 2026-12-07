@@ -63,10 +63,6 @@ struct ConversationDetailView: View {
             }
     }
 
-    private var firstBotSeq: Int? {
-        model.parts.first(where: { $0.isFromBot })?.seq
-    }
-
     private var messageList: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -76,8 +72,7 @@ struct ConversationDetailView: View {
                             part: part,
                             accent: accent,
                             startsRun: index == 0
-                                || model.parts[index - 1].authorRunKey != part.authorRunKey,
-                            isFirstAutomatedReply: part.seq == firstBotSeq
+                                || model.parts[index - 1].authorRunKey != part.authorRunKey
                         )
                         .id(part.seq)
                     }
@@ -91,16 +86,6 @@ struct ConversationDetailView: View {
                         TypingIndicatorBubble(accent: accent)
                             .id(Self.typingIndicatorID)
                             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .leading)))
-                    }
-                    // One view for both states rather than an if/else: a lazy
-                    // stack caches its children by identity, and swapping two
-                    // different views in and out at the same spot left the old
-                    // row on screen with its props frozen.
-                    if let state = handoffPromptState {
-                        HandoffPromptRow(state: state) { seq in
-                            Task { await model.requestHuman(seq: seq) }
-                        }
-                        .id(Self.handoffRowID)
                     }
                     if showEmailBanner {
                         EmailCaptureBanner(
@@ -155,18 +140,6 @@ struct ConversationDetailView: View {
 
     private static let emailBannerID = "feddy-email-ask"
     private static let typingIndicatorID = "feddy-typing-indicator"
-    private static let handoffRowID = "feddy-handoff-row"
-
-    private var handoffPromptState: HandoffPromptRow.State? {
-        guard !model.replyPending, model.pendingMessages.isEmpty else { return nil }
-        if let target = model.handoffPromptTarget, target.seq == model.parts.last?.seq {
-            return .offer(seq: target.seq, disabled: model.isRequestingHuman)
-        }
-        if let seq = model.handedOffSeq, seq == model.parts.last?.seq {
-            return .handedOff
-        }
-        return nil
-    }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
         let scroll = {
@@ -174,8 +147,6 @@ struct ConversationDetailView: View {
                 proxy.scrollTo(Self.emailBannerID, anchor: .bottom)
             } else if model.replyPending {
                 proxy.scrollTo(Self.typingIndicatorID, anchor: .bottom)
-            } else if handoffPromptState != nil {
-                proxy.scrollTo(Self.handoffRowID, anchor: .bottom)
             } else if let pending = model.pendingMessages.last {
                 proxy.scrollTo(pending.id, anchor: .bottom)
             } else if let last = model.parts.last {
@@ -582,7 +553,6 @@ private struct MessageBubble: View {
     let part: Part
     let accent: Color
     let startsRun: Bool
-    let isFirstAutomatedReply: Bool
 
     private var authorLabel: String? {
         guard !part.isFromContact, startsRun else { return nil }
@@ -654,16 +624,10 @@ private struct MessageBubble: View {
                 .padding(.top, 2)
                 .padding(.leading, ThreadAvatar.inset)
             }
-            HStack(spacing: 4) {
-                Text(Self.timeFormatter.string(from: part.createdAt))
-                if isFirstAutomatedReply {
-                    Text("·")
-                    Text(Strings.automatedNotice)
-                }
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
+            Text(Self.timeFormatter.string(from: part.createdAt))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
         }
         .frame(
             maxWidth: .infinity,
@@ -729,46 +693,6 @@ private struct SupportAvatar: View {
                     .font(.system(size: ThreadAvatar.size * 0.45, weight: .semibold))
                     .foregroundStyle(Theme.onAccent(FeddyCore.shared.config))
             )
-    }
-}
-
-/// Subtle escape hatch below the latest automated reply so users are never
-/// trapped with an automated answer when they need a person.
-private struct HandoffPromptRow: View {
-    enum State: Equatable {
-        case offer(seq: Int, disabled: Bool)
-        case handedOff
-    }
-
-    let state: State
-    let onRequestHuman: (Int) -> Void
-
-    var body: some View {
-        Group {
-            switch state {
-            case let .offer(seq, disabled):
-                Button {
-                    onRequestHuman(seq)
-                } label: {
-                    Text(Strings.talkToHuman)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(Theme.surface)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(disabled)
-            case .handedOff:
-                Text(Strings.handedOffNotice)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, ThreadAvatar.inset)
-        .padding(.trailing, 48)
     }
 }
 

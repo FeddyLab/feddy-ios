@@ -26,9 +26,6 @@
 "category.billing" = "الدفع";
 "category.other" = "أخرى";
 "topic_choose" = "اختر موضوعًا";
-"automated_notice" = "رد تلقائي · يمكن للفريق التدخل";
-"talk_to_human" = "لم تُحل المشكلة؟ تحدث مع شخص";
-"handed_off_notice" = "تم التحويل إلى فريقنا — سنرد قريبًا.";
 "retry" = "إعادة المحاولة";
 "send_failed" = "فشل الإرسال";
 "attach" = "إرفاق صورة";

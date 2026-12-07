@@ -26,9 +26,6 @@
 "category.billing" = "Thanh toán";
 "category.other" = "Khác";
 "topic_choose" = "Chọn chủ đề";
-"automated_notice" = "Tự động · Đội ngũ có thể hỗ trợ";
-"talk_to_human" = "Chưa giải quyết được? Gặp nhân viên";
-"handed_off_notice" = "Đã chuyển cho đội ngũ — chúng tôi sẽ phản hồi sớm.";
 "retry" = "Thử lại";
 "send_failed" = "Gửi thất bại";
 "attach" = "Đính kèm ảnh";

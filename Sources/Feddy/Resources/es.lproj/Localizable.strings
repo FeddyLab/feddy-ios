@@ -26,9 +26,6 @@
 "category.billing" = "Facturación";
 "category.other" = "Otro";
 "topic_choose" = "Elige un tema";
-"automated_notice" = "Automático · El equipo puede intervenir";
-"talk_to_human" = "¿No se resolvió? Hablar con una persona";
-"handed_off_notice" = "Enviado a nuestro equipo; responderemos pronto.";
 "retry" = "Reintentar";
 "send_failed" = "No enviado";
 "attach" = "Adjuntar imagen";

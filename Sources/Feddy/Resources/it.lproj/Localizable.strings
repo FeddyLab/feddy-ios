@@ -26,9 +26,6 @@
 "category.billing" = "Pagamenti";
 "category.other" = "Altro";
 "topic_choose" = "Scegli un argomento";
-"automated_notice" = "Automatico · Il team può intervenire";
-"talk_to_human" = "Non ha risolto? Parla con una persona";
-"handed_off_notice" = "Passato al nostro team — risponderemo presto.";
 "retry" = "Riprova";
 "send_failed" = "Invio non riuscito";
 "attach" = "Allega immagine";

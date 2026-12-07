@@ -26,9 +26,6 @@
 "category.billing" = "Płatności";
 "category.other" = "Inne";
 "topic_choose" = "Wybierz temat";
-"automated_notice" = "Automatycznie · Zespół może pomóc";
-"talk_to_human" = "Nie pomogło? Porozmawiaj z osobą";
-"handed_off_notice" = "Przekazano zespołowi — wkrótce odpowiemy.";
 "retry" = "Ponów";
 "send_failed" = "Nie wysłano";
 "attach" = "Dołącz obraz";
