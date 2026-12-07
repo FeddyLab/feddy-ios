@@ -7,15 +7,21 @@ import SwiftUI
 enum HomeSection: Hashable {
     case greeting
     case newMessage
+    case featuredHelp
     case recentConversations
 
-    static let defaultOrder: [HomeSection] = [.greeting, .newMessage, .recentConversations]
+    static func order(hasUnreadMessages: Bool) -> [HomeSection] {
+        hasUnreadMessages
+            ? [.greeting, .newMessage, .recentConversations, .featuredHelp]
+            : [.greeting, .newMessage, .featuredHelp, .recentConversations]
+    }
 }
 
 /// What `Feddy.present()` opens on: who you are writing to, the one way to
-/// start, and the last few threads.
+/// start, featured self-service help, and the last few threads.
 struct HomeView: View {
     @ObservedObject var model: ConversationListModel
+    @ObservedObject var faqModel: FAQListModel
     @Binding var selectedConversationId: String?
     var replyPendingConversationId: String?
     let onNewMessage: () -> Void
@@ -23,19 +29,28 @@ struct HomeView: View {
     /// Enough to pick a thread back up without pushing whatever comes
     /// after the list off the first screen; the rest is one tap away.
     static let recentLimit = 3
+    /// Cap featured help rows on the home screen so messaging stays prominent.
+    static let featuredHelpLimit = 5
 
     private var config: FeddyConfig? { FeddyCore.shared.config }
     private var accent: Color { Theme.accent(config) }
+    private var tintSurface: Color { Theme.accentTintSurface(config) }
+
+    private var hasUnreadMessages: Bool {
+        model.conversations.contains(where: \.hasUnread)
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 36) {
-                ForEach(HomeSection.defaultOrder, id: \.self) { section in
+            VStack(alignment: .leading, spacing: 28) {
+                ForEach(HomeSection.order(hasUnreadMessages: hasUnreadMessages), id: \.self) { section in
                     switch section {
                     case .greeting:
                         greeting
                     case .newMessage:
                         newMessageCard
+                    case .featuredHelp:
+                        featuredHelp
                     case .recentConversations:
                         recentConversations
                     }
@@ -124,6 +139,80 @@ struct HomeView: View {
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// Featured local guides and cloud FAQ entries, rendered in the same
+    /// grouped fill surface as recent conversations. Absent when neither local
+    /// nor cloud items exist.
+    @ViewBuilder
+    private var featuredHelp: some View {
+        let local = Feddy.localArticles
+        let result = HelpEntry.featuredEntries(
+            local: local,
+            cloud: faqModel.items,
+            limit: Self.featuredHelpLimit
+        )
+        if !result.entries.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(Strings.commonQuestions)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if result.hasMore {
+                        NavigationLink {
+                            HelpCenterListView(
+                                localArticles: local,
+                                cloudItems: faqModel.items,
+                                onNewMessage: onNewMessage
+                            )
+                        } label: {
+                            Text(Strings.seeAll)
+                                .font(.subheadline)
+                                .foregroundStyle(accent)
+                        }
+                    }
+                }
+                VStack(spacing: 0) {
+                    ForEach(result.entries) { entry in
+                        featuredRow(for: entry)
+                        if entry.id != result.entries.last?.id {
+                            Divider().padding(
+                                .leading,
+                                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                                    .dividerLeadingInset
+                            )
+                        }
+                    }
+                }
+                .background(Theme.ownBubble)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func featuredRow(for entry: HelpEntry) -> some View {
+        switch entry {
+        case let .local(article):
+            Button {
+                Feddy.triggerLocalAction(article.actionKey)
+            } label: {
+                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.plain)
+        case let .cloud(item):
+            NavigationLink {
+                HelpArticleDetailView(article: item, onNewMessage: onNewMessage)
+            } label: {
+                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     /// Absent until there is something to show: no empty-state block, the

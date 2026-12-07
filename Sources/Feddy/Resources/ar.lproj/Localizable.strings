@@ -40,3 +40,10 @@
 "your_messages" = "رسائلك";
 "see_all" = "عرض الكل";
 "you" = "أنت";
+"common_questions" = "الأسئلة الشائعة";
+"help_center" = "المساعدة";
+"search_help" = "ابحث في المساعدة";
+"no_help_matches" = "لم يتم العثور على مقالات مطابقة.";
+"watch_video" = "مشاهدة دليل الفيديو";
+"open_in_browser" = "يفتح في المتصفح";
+"still_need_help" = "هل ما زلت بحاجة للمساعدة؟";

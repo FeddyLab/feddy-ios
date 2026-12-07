@@ -40,3 +40,10 @@
 "your_messages" = "你的消息";
 "see_all" = "查看全部";
 "you" = "我";
+"common_questions" = "常见问题";
+"help_center" = "帮助";
+"search_help" = "搜索帮助";
+"no_help_matches" = "没有找到相关帮助。";
+"watch_video" = "观看视频演示";
+"open_in_browser" = "在浏览器中打开";
+"still_need_help" = "还是没解决？";

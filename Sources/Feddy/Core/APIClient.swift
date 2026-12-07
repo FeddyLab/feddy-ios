@@ -7,6 +7,11 @@ struct APIError: Error {
     var isRateLimited: Bool { status == 429 }
 }
 
+enum FAQFetchResult: Equatable {
+    case notModified
+    case updated(items: [FAQItem], etag: String?)
+}
+
 /// Thin async wrapper over the Feddy v1 HTTP API. Request bodies go
 /// through JSONSerialization because identify() carries heterogeneous
 /// attribute values; responses decode via Codable.
@@ -91,6 +96,34 @@ final class APIClient: @unchecked Sendable {
 
     func config() async throws -> FeddyConfig {
         try await request("v1/config")
+    }
+
+    func faq(ifNoneMatch: String? = nil) async throws -> FAQFetchResult {
+        guard let url = URL(string: "v1/faq?platform=ios", relativeTo: baseURL) else {
+            throw APIError(status: 0, message: "invalid URL")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        req.setValue("Bearer \(projectId)", forHTTPHeaderField: "Authorization")
+        req.setValue(anonId, forHTTPHeaderField: "X-Feddy-Anon-Id")
+        req.setValue(Self.preferredLocale, forHTTPHeaderField: "X-Feddy-Locale")
+        if let ifNoneMatch, !ifNoneMatch.isEmpty {
+            req.setValue(ifNoneMatch, forHTTPHeaderField: "If-None-Match")
+        }
+        let (data, response) = try await session.data(for: req)
+        let http = response as? HTTPURLResponse
+        let status = http?.statusCode ?? 0
+        if status == 304 {
+            return .notModified
+        }
+        guard (200...299).contains(status) else {
+            let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            let message = payload?["error"] as? String ?? "request failed (\(status))"
+            throw APIError(status: status, message: message)
+        }
+        let decoded = try decoder.decode(FAQList.self, from: data)
+        let etag = http?.value(forHTTPHeaderField: "ETag")
+        return .updated(items: decoded.items, etag: etag)
     }
 
     func identify(

@@ -40,3 +40,10 @@
 "your_messages" = "Mesajlarınız";
 "see_all" = "Tümünü gör";
 "you" = "Siz";
+"common_questions" = "Sık sorulan sorular";
+"help_center" = "Yardım";
+"search_help" = "Yardımda ara";
+"no_help_matches" = "Eşleşen makale bulunamadı.";
+"watch_video" = "Video rehberi izle";
+"open_in_browser" = "Tarayıcıda açılır";
+"still_need_help" = "Hâlâ yardıma mı ihtiyacınız var?";

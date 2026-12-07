@@ -40,3 +40,10 @@
 "your_messages" = "Tus mensajes";
 "see_all" = "Ver todo";
 "you" = "Tú";
+"common_questions" = "Preguntas frecuentes";
+"help_center" = "Ayuda";
+"search_help" = "Buscar ayuda";
+"no_help_matches" = "No se encontraron artículos.";
+"watch_video" = "Ver video guía";
+"open_in_browser" = "Se abre en el navegador";
+"still_need_help" = "¿Aún necesitas ayuda?";

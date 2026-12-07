@@ -40,3 +40,10 @@
 "your_messages" = "ข้อความของคุณ";
 "see_all" = "ดูทั้งหมด";
 "you" = "คุณ";
+"common_questions" = "คำถามที่พบบ่อย";
+"help_center" = "ช่วยเหลือ";
+"search_help" = "ค้นหาความช่วยเหลือ";
+"no_help_matches" = "ไม่พบบทความที่ตรงกัน";
+"watch_video" = "ดูวิดีโอแนะนำ";
+"open_in_browser" = "เปิดในเบราว์เซอร์";
+"still_need_help" = "ยังต้องการความช่วยเหลือไหม?";

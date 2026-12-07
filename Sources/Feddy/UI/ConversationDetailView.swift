@@ -589,6 +589,11 @@ private struct MessageBubble: View {
         return part.authorName ?? FeddyCore.shared.config?.brand.name
     }
 
+    private var supportedActions: [PartAction] {
+        guard !part.isFromContact, let actions = part.actions else { return [] }
+        return actions.filter { Feddy.canTriggerAction($0.key) }
+    }
+
     var body: some View {
         VStack(alignment: part.isFromContact ? .trailing : .leading, spacing: 3) {
             if let authorLabel {
@@ -619,6 +624,30 @@ private struct MessageBubble: View {
                     alignment: part.isFromContact ? .trailing : .leading
                 )
                 .padding(.leading, part.isFromContact ? 0 : ThreadAvatar.inset)
+            }
+            if !supportedActions.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(supportedActions, id: \.key) { action in
+                        Button {
+                            Feddy.triggerAction(action.key)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(action.label)
+                                    .font(.footnote.weight(.semibold))
+                                Image(systemName: "arrow.up.right")
+                                    .font(.caption2.weight(.bold))
+                            }
+                            .foregroundStyle(accent)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 8)
+                            .background(Theme.accentTintSurface(FeddyCore.shared.config))
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 2)
+                .padding(.leading, ThreadAvatar.inset)
             }
             HStack(spacing: 4) {
                 Text(Self.timeFormatter.string(from: part.createdAt))

@@ -42,6 +42,13 @@ enum Strings {
     static var homeGreeting: String { localized("home_greeting") }
     static var sendUsAMessage: String { localized("send_us_message") }
     static var yourMessages: String { localized("your_messages") }
+    static var commonQuestions: String { localized("common_questions") }
+    static var helpCenter: String { localized("help_center") }
+    static var searchHelp: String { localized("search_help") }
+    static var noHelpMatches: String { localized("no_help_matches") }
+    static var watchVideo: String { localized("watch_video") }
+    static var openInBrowser: String { localized("open_in_browser") }
+    static var stillNeedHelp: String { localized("still_need_help") }
     static var seeAll: String { localized("see_all") }
     static var you: String { localized("you") }
     static var submittedFallback: String { localized("submitted_fallback") }

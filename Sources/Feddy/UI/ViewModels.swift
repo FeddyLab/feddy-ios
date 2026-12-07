@@ -48,6 +48,24 @@ final class ConversationListModel: ObservableObject {
     }
 }
 
+/// Holds the cloud FAQ list, seeded synchronously from the on-disk cache for
+/// 0ms first paint and revalidated silently in the background via ETag.
+@MainActor
+final class FAQListModel: ObservableObject {
+    @Published var items: [FAQItem]
+
+    init() {
+        items = FeddyCore.shared.cachedFAQ()
+    }
+
+    func refresh() async {
+        let latest = await FeddyCore.shared.refreshFAQ()
+        if latest != items {
+            items = latest
+        }
+    }
+}
+
 /// An optimistic message displayed immediately on tap until the server
 /// confirms it with a permanent seq, or kept in place for one-tap retry on
 /// network failure.
@@ -249,6 +267,7 @@ final class ConversationDetailModel: ObservableObject {
                             authorName: nil,
                             authorAvatarUrl: nil,
                             attachments: nil,
+                            actions: nil,
                             botFeedback: nil
                         ),
                     ])

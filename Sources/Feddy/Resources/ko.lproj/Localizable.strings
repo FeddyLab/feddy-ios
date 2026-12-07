@@ -40,3 +40,10 @@
 "your_messages" = "내 메시지";
 "see_all" = "모두 보기";
 "you" = "나";
+"common_questions" = "자주 묻는 질문";
+"help_center" = "도움말";
+"search_help" = "도움말 검색";
+"no_help_matches" = "일치하는 항목이 없습니다.";
+"watch_video" = "동영상 가이드 보기";
+"open_in_browser" = "브라우저에서 열기";
+"still_need_help" = "아직 해결되지 않았나요?";

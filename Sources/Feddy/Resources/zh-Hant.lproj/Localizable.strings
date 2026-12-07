@@ -40,3 +40,10 @@
 "your_messages" = "你的訊息";
 "see_all" = "查看全部";
 "you" = "我";
+"common_questions" = "常見問題";
+"help_center" = "說明";
+"search_help" = "搜尋說明";
+"no_help_matches" = "找不到相關說明。";
+"watch_video" = "觀看影片教學";
+"open_in_browser" = "在瀏覽器中開啟";
+"still_need_help" = "還沒解決嗎？";

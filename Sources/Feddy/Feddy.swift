@@ -1,5 +1,31 @@
 import Foundation
 
+/// A local help entry registered by the host app (such as an offline video
+/// tutorial or an in-app workflow). Shown ahead of cloud FAQ entries with zero
+/// network dependency; tapping it invokes `Feddy.onAction` with `actionKey`.
+public struct FeddyLocalArticle: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let title: String
+    public let subtitle: String?
+    public let actionKey: String
+    /// Optional SF Symbol name shown in the leading badge (defaults to `"play.fill"`).
+    public let systemImage: String?
+
+    public init(
+        id: String,
+        title: String,
+        subtitle: String? = nil,
+        actionKey: String,
+        systemImage: String? = "play.fill"
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.actionKey = actionKey
+        self.systemImage = systemImage
+    }
+}
+
 /// In-app support for your users: submit feedback, get replies, done.
 ///
 /// ```swift
@@ -14,6 +40,38 @@ public enum Feddy {
     /// and referencing one is a hard error under the Swift 6 language mode.
     @MainActor
     public static var onUnreadCountChanged: ((Int) -> Void)?
+
+    /// Optional local help entries (for example bundled video guides) shown
+    /// ahead of cloud FAQ items on the support home screen.
+    @MainActor
+    public static var localArticles: [FeddyLocalArticle] = []
+
+    /// Action keys this version of the host app handles. Cloud FAQ articles
+    /// and automated chat replies hide action buttons whose key is not listed
+    /// here, so older app versions never show dead buttons.
+    @MainActor
+    public static var supportedActionKeys: Set<String> = []
+
+    /// Invoked on the main thread when the user taps a local article, a cloud
+    /// FAQ action button, or an in-chat action button.
+    @MainActor
+    public static var onAction: ((String) -> Void)?
+
+    @MainActor
+    static func canTriggerAction(_ key: String) -> Bool {
+        onAction != nil && supportedActionKeys.contains(key)
+    }
+
+    @MainActor
+    static func triggerAction(_ key: String) {
+        guard canTriggerAction(key) else { return }
+        onAction?(key)
+    }
+
+    @MainActor
+    static func triggerLocalAction(_ key: String) {
+        onAction?(key)
+    }
 
     /// Call once at launch (AppDelegate or `App.init`). Subsequent calls
     /// are ignored.

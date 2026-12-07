@@ -7,6 +7,7 @@ struct FeddyRootView: View {
     var initialConversationId: String?
 
     @StateObject private var model = ConversationListModel()
+    @StateObject private var faqModel = FAQListModel()
     @State private var showCompose = false
     @State private var selectedConversationId: String?
     @State private var pendingOpen: (id: String, replyPending: Bool)?
@@ -17,6 +18,7 @@ struct FeddyRootView: View {
         NavigationView {
             HomeView(
                 model: model,
+                faqModel: faqModel,
                 selectedConversationId: $selectedConversationId,
                 replyPendingConversationId: replyPendingConversationId,
                 onNewMessage: { showCompose = true }
@@ -47,8 +49,11 @@ struct FeddyRootView: View {
         }
         .task {
             if startInCompose { showCompose = true }
-            await FeddyCore.shared.loadConfig()
+            async let configTask: Void = FeddyCore.shared.loadConfig()
+            async let faqTask: Void = faqModel.refresh()
+            await configTask
             await model.load()
+            await faqTask
             if let id = initialConversationId { selectedConversationId = id }
             await model.pollLoop()
         }

@@ -7,6 +7,7 @@ final class FeddyCore: @unchecked Sendable {
 
     private(set) var client: APIClient?
     private(set) var identityQueue: IdentityQueue?
+    private(set) var faqStore: FAQStore?
     private(set) var config: FeddyConfig?
     private(set) var unreadCount = 0
 
@@ -33,6 +34,7 @@ final class FeddyCore: @unchecked Sendable {
         guard client == nil else { return }
         let client = APIClient(projectId: projectId, baseURL: apiURL, anonId: AnonIdStore.anonId())
         self.client = client
+        self.faqStore = FAQStore(projectId: projectId, locale: APIClient.preferredLocale)
         identityQueue = IdentityQueue { payload in
             _ = try await client.identify(
                 externalId: payload.externalId, email: payload.email, name: payload.name,
@@ -40,6 +42,7 @@ final class FeddyCore: @unchecked Sendable {
             )
         }
         Task { await self.loadConfig() }
+        Task { _ = await self.refreshFAQ() }
         refresh()
         startPolling()
         #if canImport(UIKit)
@@ -61,6 +64,18 @@ final class FeddyCore: @unchecked Sendable {
     func loadConfig() async {
         guard let client, config == nil else { return }
         config = try? await client.config()
+    }
+
+    func cachedFAQ() -> [FAQItem] {
+        faqStore?.cachedItems() ?? []
+    }
+
+    @discardableResult
+    func refreshFAQ() async -> [FAQItem] {
+        guard let client, let faqStore else { return [] }
+        return await faqStore.refresh { etag in
+            try await client.faq(ifNoneMatch: etag)
+        }
     }
 
     /// Runs two short follow-up checks (at 5s and 15s) after the user leaves

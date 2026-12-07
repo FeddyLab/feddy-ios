@@ -40,3 +40,10 @@
 "your_messages" = "Ваши сообщения";
 "see_all" = "Показать все";
 "you" = "Вы";
+"common_questions" = "Частые вопросы";
+"help_center" = "Помощь";
+"search_help" = "Поиск по справке";
+"no_help_matches" = "Ничего не найдено.";
+"watch_video" = "Смотреть видеоинструкцию";
+"open_in_browser" = "Откроется в браузере";
+"still_need_help" = "Всё ещё нужна помощь?";

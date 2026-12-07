@@ -26,19 +26,52 @@ enum Theme {
     /// chips and search fields do.
     static let hairline = Color(.separator)
 
-    /// Brand accent from the project config, falling back to the host tint.
+    /// Brand accent from the project config, adapting dynamically between
+    /// light (`brand.color`) and dark (`brand.darkColor ?? brand.color`),
+    /// falling back to the host tint when unset.
     static func accent(_ config: FeddyConfig?) -> Color {
-        guard let hex = config?.brand.color, let color = Color(hex: hex) else {
-            return fallbackAccent
-        }
-        return color
+        let light = config?.brand.color.flatMap(RGB.init(hex:))
+        let dark = config?.brand.darkColor.flatMap(RGB.init(hex:)) ?? light
+        guard light != nil || dark != nil else { return fallbackAccent }
+        return Color(
+            uiColor: UIColor { traits in
+                let chosen = traits.userInterfaceStyle == .dark ? (dark ?? light) : (light ?? dark)
+                if let rgb = chosen {
+                    return UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
+                }
+                return UIColor(fallbackAccent)
+            }
+        )
     }
 
-    /// Readable text on a solid accent fill. The brand colour is whatever
-    /// hex the developer configured, so a light one needs dark text.
+    /// Subtle translucent brand tint used behind leading help-row badges and
+    /// in-chat action pills. Slightly stronger in dark mode so tinted shapes
+    /// keep crisp separation on elevated dark sheets.
+    static func accentTintSurface(_ config: FeddyConfig?) -> Color {
+        let light = config?.brand.color.flatMap(RGB.init(hex:))
+        let dark = config?.brand.darkColor.flatMap(RGB.init(hex:)) ?? light
+        return Color(
+            uiColor: UIColor { traits in
+                let isDark = traits.userInterfaceStyle == .dark
+                let alpha: CGFloat = isDark ? 0.22 : 0.13
+                let chosen = isDark ? (dark ?? light) : (light ?? dark)
+                if let rgb = chosen {
+                    return UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: alpha)
+                }
+                return UIColor(fallbackAccent).withAlphaComponent(alpha)
+            }
+        )
+    }
+
+    /// Readable text on a solid accent fill, adapting independently per
+    /// appearance when a project configures a separate dark-mode accent.
     static func onAccent(_ config: FeddyConfig?) -> Color {
-        guard let rgb = accentComponents(config) else { return .white }
-        return rgb.needsDarkText ? .black : .white
+        Color(
+            uiColor: UIColor { traits in
+                let rgb = accentComponents(config, isDark: traits.userInterfaceStyle == .dark)
+                return (rgb?.needsDarkText ?? false) ? .black : .white
+            }
+        )
     }
 
     /// The contact's own bubble: one step heavier than `surface`, so the
@@ -47,9 +80,12 @@ enum Theme {
     /// else's app, and a large tinted surface reads as a claim about it.
     static let ownBubble = Color(.secondarySystemFill)
 
-    /// The configured hex when there is one, otherwise whatever the host
-    /// app's tint resolves to right now.
-    private static func accentComponents(_ config: FeddyConfig?) -> RGB? {
+    /// The configured hex for the requested appearance when there is one,
+    /// otherwise whatever the host app's tint resolves to right now.
+    private static func accentComponents(_ config: FeddyConfig?, isDark: Bool) -> RGB? {
+        if isDark, let hex = config?.brand.darkColor, let rgb = RGB(hex: hex) {
+            return rgb
+        }
         if let hex = config?.brand.color, let rgb = RGB(hex: hex) {
             return rgb
         }

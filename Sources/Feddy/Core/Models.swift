@@ -4,6 +4,7 @@ struct FeddyConfig: Decodable {
     struct Brand: Decodable {
         let name: String
         let color: String?
+        let darkColor: String?
         let logoUrl: String?
     }
 
@@ -104,6 +105,24 @@ struct AttachmentURL: Decodable {
     let expiresIn: Int
 }
 
+struct PartAction: Codable, Equatable, Hashable, Sendable {
+    let key: String
+    let label: String
+}
+
+struct FAQItem: Codable, Identifiable, Equatable, Hashable, Sendable {
+    let id: String
+    let title: String
+    let answer: String
+    let featured: Bool
+    let action: PartAction?
+    let mediaUrl: String?
+}
+
+struct FAQList: Decodable {
+    let items: [FAQItem]
+}
+
 struct Part: Decodable, Identifiable {
     let seq: Int
     let authorType: String
@@ -112,6 +131,7 @@ struct Part: Decodable, Identifiable {
     let authorName: String?
     let authorAvatarUrl: String?
     let attachments: [Attachment]?
+    let actions: [PartAction]?
     /// Auto-replies only: "helpful", "not_helpful", or nil until the user
     /// answers. Mutable so a rating shows at once, before the next poll.
     var botFeedback: String?

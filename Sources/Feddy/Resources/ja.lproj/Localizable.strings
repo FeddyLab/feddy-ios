@@ -40,3 +40,10 @@
 "your_messages" = "メッセージ";
 "see_all" = "すべて表示";
 "you" = "自分";
+"common_questions" = "よくある質問";
+"help_center" = "ヘルプ";
+"search_help" = "ヘルプを検索";
+"no_help_matches" = "該当する記事が見つかりませんでした。";
+"watch_video" = "動画ガイドを見る";
+"open_in_browser" = "ブラウザで開く";
+"still_need_help" = "解決しませんでしたか？";
