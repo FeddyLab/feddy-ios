@@ -62,12 +62,13 @@ struct NewConversationView: View {
                     }
                     .accessibilityLabel(Strings.cancel)
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button { editorFocused = false } label: {
-                        Image(systemName: "keyboard.chevron.compact.down")
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    if editorFocused {
+                        Button { editorFocused = false } label: {
+                            Image(systemName: "keyboard.chevron.compact.down")
+                        }
+                        .accessibilityLabel(Strings.done)
                     }
-                    .accessibilityLabel(Strings.done)
                 }
             }
         }
@@ -75,41 +76,44 @@ struct NewConversationView: View {
     }
 
     private var composeForm: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if !categories.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    // The label doubles as the empty-state prompt: a row of
-                    // unselected chips has nowhere to put a placeholder, and
-                    // "Topic" alone never says a topic is required.
-                    Text(
-                        model.categoryCode == nil
-                            ? Strings.categoryChoose
-                            : Strings.categoryHint
-                    )
-                    .font(.footnote)
-                    // Speak up only once the topic is the one thing left
-                    // holding up a send; picking one silences it again.
-                    .foregroundStyle(topicIsBlocking ? accent : Color.secondary)
-                    categoryField
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                if !categories.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        // The label doubles as the empty-state prompt: a row of
+                        // unselected chips has nowhere to put a placeholder, and
+                        // "Topic" alone never says a topic is required.
+                        Text(
+                            model.categoryCode == nil
+                                ? Strings.categoryChoose
+                                : Strings.categoryHint
+                        )
+                        .font(.footnote)
+                        // Speak up only once the topic is the one thing left
+                        // holding up a send; picking one silences it again.
+                        .foregroundStyle(topicIsBlocking ? accent : Color.secondary)
+                        categoryField
+                    }
+                }
+                editor
+                if FeddyCore.shared.attachmentsEnabled {
+                    AttachmentArea(model: tray, disabled: model.isSubmitting)
+                }
+                if let error = model.submitError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
                 }
             }
-            editor
-            if FeddyCore.shared.attachmentsEnabled {
-                AttachmentArea(model: tray, disabled: model.isSubmitting)
-            }
-            if let error = model.submitError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(
+                Theme.page
+                    .onTapGesture { editorFocused = false }
+            )
+            sendBar
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(
-            Theme.page
-                .onTapGesture { editorFocused = false }
-        )
-        .safeAreaInset(edge: .bottom, spacing: 0) { sendBar }
+        .background(Theme.page)
         .task {
             // Delay focus briefly so the sheet presentation finishes cleanly
             // while keeping the topic chips visible above the editor.

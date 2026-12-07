@@ -25,9 +25,12 @@ struct ConversationDetailView: View {
     }
 
     var body: some View {
-        messageList
-            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-            .navigationTitle(FeddyCore.shared.config?.brand.name ?? Strings.messages)
+        VStack(spacing: 0) {
+            messageList
+            bottomBar
+        }
+        .background(Theme.page)
+        .navigationTitle(FeddyCore.shared.config?.brand.name ?? Strings.messages)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Stays for as long as we have no email, whether the ask
@@ -43,13 +46,6 @@ struct ConversationDetailView: View {
                         }
                         .accessibilityLabel(Strings.emailAdd)
                     }
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button { replyFocused = false } label: {
-                        Image(systemName: "keyboard.chevron.compact.down")
-                    }
-                    .accessibilityLabel(Strings.done)
                 }
             }
             .sheet(isPresented: $showEmailSheet) {
@@ -162,11 +158,11 @@ struct ConversationDetailView: View {
     private static let handoffRowID = "feddy-handoff-row"
 
     private var handoffPromptState: HandoffPromptRow.State? {
-        if let target = model.handoffPromptTarget {
+        guard !model.replyPending, model.pendingMessages.isEmpty else { return nil }
+        if let target = model.handoffPromptTarget, target.seq == model.parts.last?.seq {
             return .offer(seq: target.seq, disabled: model.isRequestingHuman)
         }
-        if let seq = model.handedOffSeq,
-           seq == model.parts.last?.seq || model.parts.last(where: { $0.isFromBot })?.seq == seq {
+        if let seq = model.handedOffSeq, seq == model.parts.last?.seq {
             return .handedOff
         }
         return nil
@@ -195,6 +191,7 @@ struct ConversationDetailView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 0) {
+            Theme.hairline.frame(height: 0.5)
             if model.status == "closed" {
                 Text(Strings.closedNotice)
                     .font(.caption)
