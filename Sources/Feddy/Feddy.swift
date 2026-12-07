@@ -8,7 +8,7 @@ public struct FeddyLocalArticle: Identifiable, Hashable, Sendable {
     public let title: String
     public let subtitle: String?
     public let actionKey: String
-    /// Optional SF Symbol name shown in the leading badge (defaults to `"play.fill"`).
+    /// Optional SF Symbol name shown before the title (nil by default for a clean text row).
     public let systemImage: String?
 
     public init(
@@ -16,7 +16,7 @@ public struct FeddyLocalArticle: Identifiable, Hashable, Sendable {
         title: String,
         subtitle: String? = nil,
         actionKey: String,
-        systemImage: String? = "play.fill"
+        systemImage: String? = nil
     ) {
         self.id = id
         self.title = title

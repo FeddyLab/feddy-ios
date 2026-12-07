@@ -27,11 +27,8 @@ struct RGB: Equatable {
         return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
     }
 
-    /// A light brand colour needs dark text on top of it.
-    ///
-    /// Measured as the contrast white would actually get, not as a luminance
-    /// cut: at any fixed cut the mid-bright hues still come out white at about
-    /// 2.2:1, which cannot be read. 3:1 is what WCAG asks of a UI component
-    /// and roughly where the system's own filled buttons sit.
-    var needsDarkText: Bool { 1.05 / (luminance + 0.05) < 3 }
+    /// Only genuinely bright hues (yellow, white, pale pastels) automatically
+    /// take dark text; saturated iOS oranges, greens, and blues stay crisp
+    /// with white text unless explicitly overridden in project settings.
+    var needsDarkText: Bool { luminance > 0.52 }
 }

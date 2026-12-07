@@ -61,18 +61,14 @@ enum HelpEntry: Identifiable, Hashable {
 /// One row inside the grouped Common questions card or Help Center list.
 struct HelpEntryRow: View {
     let entry: HelpEntry
-    let accent: Color
-    let tintSurface: Color
 
     var body: some View {
         HStack(spacing: 12) {
             if case let .local(article) = entry, let symbol = article.systemImage, !symbol.isEmpty {
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 28, height: 28)
-                    .background(tintSurface)
-                    .clipShape(Circle())
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22, alignment: .center)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
@@ -100,7 +96,7 @@ struct HelpEntryRow: View {
 
     var dividerLeadingInset: CGFloat {
         if case let .local(article) = entry, let symbol = article.systemImage, !symbol.isEmpty {
-            return 56
+            return 50
         }
         return 16
     }
@@ -116,7 +112,6 @@ struct HelpCenterListView: View {
 
     private var config: FeddyConfig? { FeddyCore.shared.config }
     private var accent: Color { Theme.accent(config) }
-    private var tintSurface: Color { Theme.accentTintSurface(config) }
 
     private var filtered: [HelpEntry] {
         HelpEntry.allEntries(local: localArticles, cloud: cloudItems)
@@ -146,7 +141,7 @@ struct HelpCenterListView: View {
                         ForEach(filtered) { entry in
                             rowView(for: entry)
                             if entry.id != filtered.last?.id {
-                                Divider().padding(.leading, dividerInset(for: entry))
+                                Divider().padding(.leading, HelpEntryRow(entry: entry).dividerLeadingInset)
                             }
                         }
                     }
@@ -175,25 +170,21 @@ struct HelpCenterListView: View {
             Button {
                 Feddy.triggerLocalAction(article.actionKey)
             } label: {
-                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                HelpEntryRow(entry: entry)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 13)
             }
             .buttonStyle(.plain)
         case let .cloud(item):
             NavigationLink {
                 HelpArticleDetailView(article: item, onNewMessage: onNewMessage)
             } label: {
-                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                HelpEntryRow(entry: entry)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 13)
             }
             .buttonStyle(.plain)
         }
-    }
-
-    private func dividerInset(for entry: HelpEntry) -> CGFloat {
-        HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface).dividerLeadingInset
     }
 }
 
@@ -208,7 +199,8 @@ struct HelpArticleDetailView: View {
 
     private var config: FeddyConfig? { FeddyCore.shared.config }
     private var accent: Color { Theme.accent(config) }
-    private var onAccent: Color { Theme.onAccent(config) }
+    private var primaryFill: Color { Theme.primaryCardFill(config) }
+    private var primaryForeground: Color { Theme.primaryCardForeground(config) }
 
     private var supportedAction: PartAction? {
         guard let action = article.action, Feddy.canTriggerAction(action.key) else { return nil }
@@ -246,10 +238,10 @@ struct HelpArticleDetailView: View {
                     } label: {
                         Text(action.label)
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(onAccent)
+                            .foregroundStyle(primaryForeground)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .padding(.horizontal, 16)
-                            .background(accent)
+                            .background(primaryFill)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -260,12 +252,9 @@ struct HelpArticleDetailView: View {
                         safariURL = IdentifiableURL(url: url)
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "play.fill")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(accent)
-                                .frame(width: 36, height: 36)
-                                .background(Theme.page)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            Image(systemName: "play.circle")
+                                .font(.system(size: 20, weight: .regular))
+                                .foregroundStyle(.secondary)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(Strings.watchVideo)
                                     .font(.subheadline.weight(.medium))

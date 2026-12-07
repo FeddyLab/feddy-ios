@@ -63,8 +63,11 @@ final class FAQStoreTests: XCTestCase {
         {
           "brand": {
             "name": "Acme",
-            "color": "#564ade",
+            "color": "#ff9500",
             "dark_color": "#7d7aff",
+            "on_accent": "light",
+            "dark_on_accent": "dark",
+            "card_style": "monochrome",
             "logo_url": null
           },
           "reply_sla_text": "Usually within 24 hours",
@@ -72,8 +75,14 @@ final class FAQStoreTests: XCTestCase {
         }
         """.data(using: .utf8)!
         let config = try decoder.decode(FeddyConfig.self, from: configJSON)
-        XCTAssertEqual(config.brand.color, "#564ade")
+        XCTAssertEqual(config.brand.color, "#ff9500")
         XCTAssertEqual(config.brand.darkColor, "#7d7aff")
+        XCTAssertEqual(config.brand.onAccent, "light")
+        XCTAssertEqual(config.brand.darkOnAccent, "dark")
+        XCTAssertEqual(config.brand.cardStyle, "monochrome")
+        XCTAssertFalse(RGB(hex: "#FF9500")!.needsDarkText)
+        XCTAssertFalse(RGB(hex: "#34C759")!.needsDarkText)
+        XCTAssertTrue(RGB(hex: "#FFEB3B")!.needsDarkText)
 
         let faqJSON = """
         {

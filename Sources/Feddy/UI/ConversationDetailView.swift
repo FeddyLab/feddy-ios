@@ -634,13 +634,18 @@ private struct MessageBubble: View {
                             HStack(spacing: 6) {
                                 Text(action.label)
                                     .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
                                 Image(systemName: "arrow.up.right")
-                                    .font(.caption2.weight(.bold))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
                             }
-                            .foregroundStyle(accent)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 8)
-                            .background(Theme.accentTintSurface(FeddyCore.shared.config))
+                            .background(Theme.surface)
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(Theme.hairline.opacity(0.6), lineWidth: 0.5)
+                            )
                             .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)

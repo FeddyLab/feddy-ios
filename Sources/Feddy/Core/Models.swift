@@ -5,6 +5,9 @@ struct FeddyConfig: Decodable {
         let name: String
         let color: String?
         let darkColor: String?
+        let onAccent: String?
+        let darkOnAccent: String?
+        let cardStyle: String?
         let logoUrl: String?
     }
 

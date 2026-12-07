@@ -34,7 +34,6 @@ struct HomeView: View {
 
     private var config: FeddyConfig? { FeddyCore.shared.config }
     private var accent: Color { Theme.accent(config) }
-    private var tintSurface: Color { Theme.accentTintSurface(config) }
 
     private var hasUnreadMessages: Bool {
         model.conversations.contains(where: \.hasUnread)
@@ -112,7 +111,8 @@ struct HomeView: View {
     /// The one action on the screen, so it carries the brand colour; the
     /// reply time rides along underneath instead of on a line of its own.
     private var newMessageCard: some View {
-        let onAccent = Theme.onAccent(config)
+        let cardFill = Theme.primaryCardFill(config)
+        let cardForeground = Theme.primaryCardForeground(config)
         return Button(action: onNewMessage) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -128,12 +128,12 @@ struct HomeView: View {
                 Image(systemName: "paperplane.fill")
                     .font(.body.weight(.semibold))
             }
-            .foregroundStyle(onAccent)
+            .foregroundStyle(cardForeground)
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .background(accent)
+            .background(cardFill)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
@@ -177,11 +177,7 @@ struct HomeView: View {
                     ForEach(result.entries) { entry in
                         featuredRow(for: entry)
                         if entry.id != result.entries.last?.id {
-                            Divider().padding(
-                                .leading,
-                                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
-                                    .dividerLeadingInset
-                            )
+                            Divider().padding(.leading, HelpEntryRow(entry: entry).dividerLeadingInset)
                         }
                     }
                 }
@@ -198,18 +194,18 @@ struct HomeView: View {
             Button {
                 Feddy.triggerLocalAction(article.actionKey)
             } label: {
-                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                HelpEntryRow(entry: entry)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 13)
             }
             .buttonStyle(.plain)
         case let .cloud(item):
             NavigationLink {
                 HelpArticleDetailView(article: item, onNewMessage: onNewMessage)
             } label: {
-                HelpEntryRow(entry: entry, accent: accent, tintSurface: tintSurface)
+                HelpEntryRow(entry: entry)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 13)
             }
             .buttonStyle(.plain)
         }

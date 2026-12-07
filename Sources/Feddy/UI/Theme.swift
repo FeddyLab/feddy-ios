@@ -44,32 +44,46 @@ enum Theme {
         )
     }
 
-    /// Subtle translucent brand tint used behind leading help-row badges and
-    /// in-chat action pills. Slightly stronger in dark mode so tinted shapes
-    /// keep crisp separation on elevated dark sheets.
-    static func accentTintSurface(_ config: FeddyConfig?) -> Color {
-        let light = config?.brand.color.flatMap(RGB.init(hex:))
-        let dark = config?.brand.darkColor.flatMap(RGB.init(hex:)) ?? light
-        return Color(
+    /// Readable text on a solid accent fill, honoring explicit dashboard
+    /// overrides (`light` = white, `dark` = black) and adapting per appearance.
+    static func onAccent(_ config: FeddyConfig?) -> Color {
+        Color(
             uiColor: UIColor { traits in
                 let isDark = traits.userInterfaceStyle == .dark
-                let alpha: CGFloat = isDark ? 0.22 : 0.13
-                let chosen = isDark ? (dark ?? light) : (light ?? dark)
-                if let rgb = chosen {
-                    return UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: alpha)
+                let override = isDark ? config?.brand.darkOnAccent : config?.brand.onAccent
+                switch override {
+                case "light":
+                    return .white
+                case "dark":
+                    return .black
+                default:
+                    let rgb = accentComponents(config, isDark: isDark)
+                    return (rgb?.needsDarkText ?? false) ? .black : .white
                 }
-                return UIColor(fallbackAccent).withAlphaComponent(alpha)
             }
         )
     }
 
-    /// Readable text on a solid accent fill, adapting independently per
-    /// appearance when a project configures a separate dark-mode accent.
-    static func onAccent(_ config: FeddyConfig?) -> Color {
-        Color(
+    /// Background for primary filled buttons (Send us a message, FAQ action).
+    /// Supports `monochrome` (near-black on light, white on dark) in addition
+    /// to the brand accent fill.
+    static func primaryCardFill(_ config: FeddyConfig?) -> Color {
+        guard config?.brand.cardStyle == "monochrome" else { return accent(config) }
+        return Color(
             uiColor: UIColor { traits in
-                let rgb = accentComponents(config, isDark: traits.userInterfaceStyle == .dark)
-                return (rgb?.needsDarkText ?? false) ? .black : .white
+                traits.userInterfaceStyle == .dark
+                    ? .white
+                    : UIColor(white: 0.07, alpha: 1)
+            }
+        )
+    }
+
+    /// Foreground for primary filled buttons, paired with `primaryCardFill`.
+    static func primaryCardForeground(_ config: FeddyConfig?) -> Color {
+        guard config?.brand.cardStyle == "monochrome" else { return onAccent(config) }
+        return Color(
+            uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark ? .black : .white
             }
         )
     }
