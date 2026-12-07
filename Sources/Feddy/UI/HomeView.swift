@@ -7,14 +7,19 @@ import SwiftUI
 enum HomeSection: Hashable {
     case greeting
     case newMessage
-    case featuredHelp
     case recentConversations
+    case featuredHelp
 
-    static func order(hasUnreadMessages: Bool) -> [HomeSection] {
-        hasUnreadMessages
-            ? [.greeting, .newMessage, .recentConversations, .featuredHelp]
-            : [.greeting, .newMessage, .featuredHelp, .recentConversations]
-    }
+    /// Fixed top-to-bottom order so sections never jump around when a user
+    /// reads an unread reply and navigates back. Users with no messages yet
+    /// do not render `recentConversations`, so `featuredHelp` sits directly
+    /// under `newMessage` automatically.
+    static let defaultOrder: [HomeSection] = [
+        .greeting,
+        .newMessage,
+        .recentConversations,
+        .featuredHelp,
+    ]
 }
 
 /// What `Feddy.present()` opens on: who you are writing to, the one way to
@@ -38,22 +43,18 @@ struct HomeView: View {
     private var config: FeddyConfig? { FeddyCore.shared.config }
     private var accent: Color { Theme.accent(config) }
 
-    private var hasUnreadMessages: Bool {
-        model.conversations.contains(where: \.hasUnread)
-    }
-
     var body: some View {
         List {
-            ForEach(HomeSection.order(hasUnreadMessages: hasUnreadMessages), id: \.self) { section in
+            ForEach(HomeSection.defaultOrder, id: \.self) { section in
                 switch section {
                 case .greeting:
                     greetingSection
                 case .newMessage:
                     newMessageSection
-                case .featuredHelp:
-                    featuredHelpSection
                 case .recentConversations:
                     recentConversationsSection
+                case .featuredHelp:
+                    featuredHelpSection
                 }
             }
         }
@@ -196,6 +197,8 @@ struct HomeView: View {
                         }
                         .font(.subheadline.weight(.regular))
                         .foregroundStyle(accent)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .textCase(nil)
@@ -258,6 +261,8 @@ struct HomeView: View {
                         }
                         .font(.subheadline.weight(.regular))
                         .foregroundStyle(accent)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .textCase(nil)

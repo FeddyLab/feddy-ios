@@ -31,6 +31,7 @@ struct ConversationRow: View {
                             .background(Theme.surface)
                             .clipShape(Capsule())
                             .padding(.leading, 2)
+                            .fixedSize()
                     }
                 }
                 .font(.caption)
