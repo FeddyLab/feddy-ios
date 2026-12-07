@@ -8,7 +8,9 @@ public struct FeddyLocalArticle: Identifiable, Hashable, Sendable {
     public let title: String
     public let subtitle: String?
     public let actionKey: String
-    /// Optional SF Symbol name shown before the title (nil by default for a clean text row).
+    /// Optional SF Symbol name shown on the trailing edge of the row before
+    /// the disclosure chevron (for example `"play.circle"` for a video guide;
+    /// nil by default for a clean text row).
     public let systemImage: String?
 
     public init(

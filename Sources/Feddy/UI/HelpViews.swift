@@ -65,14 +65,24 @@ struct HelpEntryRow: View {
     /// indicator automatically; `Button` rows for local host actions opt in here.
     var showsChevron: Bool = false
 
+    /// Trailing SF Symbol shown before the disclosure chevron so every row's
+    /// leading text stays flush-aligned when video and text entries mix.
+    var trailingSymbol: String? {
+        switch entry {
+        case let .local(article):
+            guard let symbol = article.systemImage, !symbol.isEmpty else { return nil }
+            return symbol
+        case let .cloud(item):
+            guard let raw = item.mediaUrl,
+                  let url = URL(string: raw),
+                  url.scheme?.lowercased() == "https"
+            else { return nil }
+            return "play.circle"
+        }
+    }
+
     var body: some View {
         HStack(spacing: 12) {
-            if case let .local(article) = entry, let symbol = article.systemImage, !symbol.isEmpty {
-                Image(systemName: symbol)
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24, alignment: .center)
-            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
                     .font(.body)
@@ -89,11 +99,19 @@ struct HelpEntryRow: View {
                 }
             }
             Spacer(minLength: 8)
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color(.tertiaryLabel))
-                    .flipsForRightToLeftLayoutDirection(true)
+            HStack(spacing: 8) {
+                if let symbol = trailingSymbol {
+                    Image(systemName: symbol)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                if showsChevron {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color(.tertiaryLabel))
+                        .flipsForRightToLeftLayoutDirection(true)
+                }
             }
         }
         .contentShape(Rectangle())
